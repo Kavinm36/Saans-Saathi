@@ -1,0 +1,682 @@
+{
+  "schedule": "GRAP revised 29.09.2026 (Direction No. 104)",
+  "order": {
+    "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+    "date": "2026-09-29",
+    "title": "Revised Schedule of GRAP for NCR",
+    "file": "2026-09-29_direction-104_revised-grap-schedule.pdf"
+  },
+  "general": {
+    "page": 4,
+    "text_en": "The measures prescribed under the respective stages of GRAP shall be applicable as and when the respective stage is invoked through appropriate orders."
+  },
+  "rules": [
+    {
+      "rule_id": "S1-VEH-01",
+      "stage": 1,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "car",
+          "two_wheeler",
+          "goods",
+          "bus",
+          "taxi"
+        ],
+        "fuel": [
+          "petrol",
+          "diesel",
+          "cng",
+          "electric"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "advisory",
+      "exemptions": [],
+      "text_en": "Strict vigilance and enforcement of PUC norms for vehicles and stop visibly polluting vehicles by impounding and / or levying maximum penalty.",
+      "condition_en": "Keep a valid PUC certificate; visibly polluting vehicles can be impounded.",
+      "condition_hi": "वैध PUC प्रमाणपत्र रखें; साफ़ धुआँ छोड़ते वाहन ज़ब्त हो सकते हैं।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 14,
+        "clause": "Stage I, 9"
+      },
+      "needs_review": false
+    },
+    {
+      "rule_id": "S1-VEH-02",
+      "stage": 1,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "petrol",
+          "diesel",
+          "cng",
+          "electric"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "advisory",
+      "exemptions": [],
+      "text_en": "Strictly enforce the Hon’ble Supreme Court’s order regarding diversion of non- destined truck traffic for Delhi, through Eastern and Western Peripheral Expressways.",
+      "condition_en": "Trucks not destined for Delhi must go via the Eastern/Western Peripheral Expressways.",
+      "condition_hi": "जिन ट्रकों की मंज़िल दिल्ली नहीं है, उन्हें पेरिफेरल एक्सप्रेसवे से जाना होगा।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 14,
+        "clause": "Stage I, 10"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S1-VEH-03",
+      "stage": 1,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "car",
+          "two_wheeler",
+          "goods",
+          "bus",
+          "taxi"
+        ],
+        "fuel": [
+          "petrol",
+          "diesel"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "advisory",
+      "exemptions": [],
+      "text_en": "Strictly enforce NGT / Hon’ble Supreme Court orders regarding ban on plying of overaged diesel / petrol vehicles and other restrictions as per extant statutes.",
+      "condition_en": "Overaged diesel/petrol vehicles are banned under NGT/Supreme Court orders.",
+      "condition_hi": "NGT/सुप्रीम कोर्ट के आदेशों के तहत पुराने (अवधि पार) डीज़ल/पेट्रोल वाहन प्रतिबंधित हैं।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 15,
+        "clause": "Stage I, 11"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S1-VEH-04",
+      "stage": 1,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "bus"
+        ],
+        "fuel": [
+          "diesel"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "check_exemptions",
+      "exemptions": [],
+      "text_en": "Do not permit inter-city/ inter-state buses from any city/ town of the states of Haryana, Uttar Pradesh, Rajasthan and also from the adjoining states of Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand and J&K, other than EV / CNG / BS-VI Diesel, to ply in Delhi- NCR.",
+      "condition_en": "Applies only to inter-city/inter-state buses coming from Haryana, Uttar Pradesh, Rajasthan, Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand or J&K.",
+      "condition_hi": "केवल हरियाणा, उत्तर प्रदेश, राजस्थान, पंजाब, हिमाचल, मध्य प्रदेश, उत्तराखंड या जम्मू-कश्मीर से आने वाली अंतर-शहर/अंतर-राज्य बसों पर लागू।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 17,
+        "clause": "Stage I, 19"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S1-VEH-05",
+      "stage": 1,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "bus"
+        ],
+        "fuel": [
+          "petrol"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "check_exemptions",
+      "exemptions": [],
+      "text_en": "Do not permit inter-city/ inter-state buses from any city/ town of the states of Haryana, Uttar Pradesh, Rajasthan and also from the adjoining states of Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand and J&K, other than EV / CNG / BS-VI Diesel, to ply in Delhi- NCR.",
+      "condition_en": "Applies only to inter-city/inter-state buses coming from Haryana, Uttar Pradesh, Rajasthan, Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand or J&K.",
+      "condition_hi": "केवल हरियाणा, उत्तर प्रदेश, राजस्थान, पंजाब, हिमाचल, मध्य प्रदेश, उत्तराखंड या जम्मू-कश्मीर से आने वाली अंतर-शहर/अंतर-राज्य बसों पर लागू।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 17,
+        "clause": "Stage I, 19"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S1-VEH-06",
+      "stage": 1,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "petrol",
+          "diesel",
+          "cng",
+          "electric"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "advisory",
+      "exemptions": [],
+      "text_en": "transportation of C&D materials/ waste only in covered vehicles",
+      "condition_en": "Construction material and debris must be carried only in covered vehicles.",
+      "condition_hi": "निर्माण सामग्री और मलबा केवल ढके हुए वाहनों में ले जाएँ।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 13,
+        "clause": "Stage I, 1"
+      },
+      "needs_review": false
+    },
+    {
+      "rule_id": "S2-VEH-01",
+      "stage": 2,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "car",
+          "two_wheeler"
+        ],
+        "fuel": [
+          "petrol",
+          "diesel",
+          "cng",
+          "electric"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "advisory",
+      "exemptions": [],
+      "text_en": "Enhance vehicle parking fees to discourage private transport.",
+      "condition_en": "Parking fees may be higher.",
+      "condition_hi": "पार्किंग शुल्क बढ़ सकता है।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 21,
+        "clause": "Stage II, 5"
+      },
+      "needs_review": false
+    },
+    {
+      "rule_id": "S3-VEH-01",
+      "stage": 3,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "car",
+          "taxi"
+        ],
+        "fuel": [
+          "petrol"
+        ],
+        "bs_norm": [
+          "BS-III"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat"
+        ]
+      },
+      "effect": "not_allowed",
+      "exemptions": [
+        "Persons with Disabilities shall be permitted to ply BS – III Petrol / BS – IV Diesel LMVs, provided that these are specifically adopted for them and are run only for their personal use."
+      ],
+      "text_en": "NCR State Govts. / GNCTD to impose strict restrictions on plying of BS III petrol and BS IV diesel or below standard Light Motor Vehicles (LMVs) (4 wheelers) in Delhi and in the High Vehicle Density (HVD) districts of Gurugram, Faridabad, Sonipat, Ghaziabad and Gautam Budha Nagar.",
+      "condition_en": "",
+      "condition_hi": "",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 24,
+        "clause": "Stage III, 4"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S3-VEH-02",
+      "stage": 3,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "car",
+          "taxi"
+        ],
+        "fuel": [
+          "diesel"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat"
+        ]
+      },
+      "effect": "not_allowed",
+      "exemptions": [
+        "Persons with Disabilities shall be permitted to ply BS – III Petrol / BS – IV Diesel LMVs, provided that these are specifically adopted for them and are run only for their personal use."
+      ],
+      "text_en": "NCR State Govts. / GNCTD to impose strict restrictions on plying of BS III petrol and BS IV diesel or below standard Light Motor Vehicles (LMVs) (4 wheelers) in Delhi and in the High Vehicle Density (HVD) districts of Gurugram, Faridabad, Sonipat, Ghaziabad and Gautam Budha Nagar.",
+      "condition_en": "",
+      "condition_hi": "",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 24,
+        "clause": "Stage III, 4"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S3-VEH-03",
+      "stage": 3,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "diesel"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV"
+        ],
+        "districts": [
+          "Delhi"
+        ]
+      },
+      "effect": "check_exemptions",
+      "exemptions": [],
+      "text_en": "GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and below standard Medium Goods Vehicles (MGVs), in Delhi.",
+      "condition_en": "Applies to Delhi-registered Medium Goods Vehicles (MGVs).",
+      "condition_hi": "दिल्ली में पंजीकृत मध्यम मालवाहक वाहनों (MGV) पर लागू।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 24,
+        "clause": "Stage III, 5"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S3-VEH-04",
+      "stage": 3,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "diesel"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "check_exemptions",
+      "exemptions": [],
+      "text_en": "GNCTD to not permit diesel operated BS-IV and below standard MGVs, registered outside Delhi, to enter Delhi.",
+      "condition_en": "Applies to MGVs registered outside Delhi that enter Delhi.",
+      "condition_hi": "दिल्ली के बाहर पंजीकृत MGV के दिल्ली में प्रवेश पर लागू।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 24,
+        "clause": "Stage III, 6"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S3-VEH-05",
+      "stage": 3,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "diesel"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "check_exemptions",
+      "exemptions": [],
+      "text_en": "GNCTD to not permit diesel operated BS-IV and below standard Light Goods Vehicles (LGVs), registered outside Delhi, to enter Delhi.",
+      "condition_en": "Applies to LGVs registered outside Delhi that enter Delhi.",
+      "condition_hi": "दिल्ली के बाहर पंजीकृत LGV के दिल्ली में प्रवेश पर लागू।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 25,
+        "clause": "Stage III, 7"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S3-VEH-06",
+      "stage": 3,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "petrol",
+          "diesel",
+          "cng",
+          "electric"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "advisory",
+      "exemptions": [],
+      "text_en": "Movement of vehicles carrying construction materials or C&D waste on unpaved roads.",
+      "condition_en": "Carrying construction material or debris on unpaved roads is restricted.",
+      "condition_hi": "कच्ची सड़कों पर निर्माण सामग्री या मलबा ढोना प्रतिबंधित है।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 23,
+        "clause": "Stage III, 1(i)"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S4-VEH-01A",
+      "stage": 4,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "diesel"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "check_exemptions",
+      "exemptions": [
+        "All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi."
+      ],
+      "text_en": "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi. All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi.",
+      "condition_en": "Applies only to Heavy Goods Vehicles (HGVs) entering Delhi.",
+      "condition_hi": "केवल दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 27,
+        "clause": "Stage IV, 1"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S4-VEH-01B",
+      "stage": 4,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "petrol"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "check_exemptions",
+      "exemptions": [
+        "All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi."
+      ],
+      "text_en": "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi. All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi.",
+      "condition_en": "Applies only to Heavy Goods Vehicles (HGVs) entering Delhi.",
+      "condition_hi": "केवल दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 27,
+        "clause": "Stage IV, 1"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S4-VEH-02",
+      "stage": 4,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "goods"
+        ],
+        "fuel": [
+          "diesel"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV"
+        ],
+        "districts": [
+          "Delhi"
+        ]
+      },
+      "effect": "check_exemptions",
+      "exemptions": [
+        "All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi."
+      ],
+      "text_en": "Enforce strict ban on plying of Delhi - registered diesel operated BS-IV and below standard HGVs in Delhi.",
+      "condition_en": "Applies to Delhi-registered Heavy Goods Vehicles (HGVs).",
+      "condition_hi": "दिल्ली में पंजीकृत भारी मालवाहक वाहनों (HGV) पर लागू।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 27,
+        "clause": "Stage IV, 2"
+      },
+      "needs_review": true
+    },
+    {
+      "rule_id": "S4-VEH-03",
+      "stage": 4,
+      "category": "vehicles",
+      "applies_to": {
+        "vehicle_type": [
+          "car",
+          "two_wheeler",
+          "goods",
+          "bus",
+          "taxi"
+        ],
+        "fuel": [
+          "petrol",
+          "diesel",
+          "cng",
+          "electric"
+        ],
+        "bs_norm": [
+          "BS-III",
+          "BS-IV",
+          "BS-VI"
+        ],
+        "districts": [
+          "Delhi",
+          "Gurugram",
+          "Faridabad",
+          "Ghaziabad",
+          "Gautam Budh Nagar",
+          "Sonipat",
+          "other"
+        ]
+      },
+      "effect": "advisory",
+      "exemptions": [],
+      "text_en": "State Governments may consider additional emergency measures like closure of colleges/ educational institutions and closure of non-emergency commercial activities, permitting running of vehicles on odd-even basis of registration numbers etc.",
+      "condition_en": "The state government may introduce odd-even; check for a separate order.",
+      "condition_hi": "राज्य सरकार ऑड-ईवन लागू कर सकती है; अलग आदेश देखें।",
+      "source": {
+        "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+        "page": 28,
+        "clause": "Stage IV, 5"
+      },
+      "needs_review": true
+    }
+  ]
+}

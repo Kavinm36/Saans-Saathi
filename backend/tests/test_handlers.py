@@ -27,7 +27,7 @@ def test_status_keys():
 
 def test_ask_keys():
     data = body_of(ask(event("/ask", {"question": "क्या स्कूल खुले हैं?", "lang": "auto"}), None))
-    assert set(data) == {"answer", "lang", "mode", "citations", "stage", "disclaimer"}
+    assert set(data) == {"answer_id", "answer", "lang", "mode", "citations", "stage", "disclaimer"}
     assert data["mode"] in {"rules", "rag", "declined"}
     assert set(data["citations"][0]) == CITATION_KEYS
     assert set(data["stage"]) == {"stage", "since"}

@@ -1,22 +1,105 @@
+import json
+import logging
+import os
 from typing import Any
 
-from common.http import read_body, respond
+import boto3
+from botocore.config import Config
 
-FIELDS = ("vehicle_type", "fuel", "bs_norm", "district")
+from common.ddb import table
+from common.http import read_body, respond
+from vehicle.engine import CHOICES, DATA, HERE, decide
+
+log = logging.getLogger()
+log.setLevel(logging.INFO)
+FAST = Config(connect_timeout=2, read_timeout=5, retries={"max_attempts": 1})
+
+VERDICT_EN = {
+    "allowed": "Allowed: no rule up to Stage {stage} restricts this vehicle.",
+    "not_allowed": "Not allowed under Stage {stage}.",
+    "check_exemptions": "Check before driving: a Stage {stage} restriction may apply.",
+}
+VERDICT_HI = {
+    "allowed": "अनुमति है: चरण {stage} तक कोई नियम इस वाहन पर रोक नहीं लगाता।",
+    "not_allowed": "चरण {stage} के तहत अनुमति नहीं है।",
+    "check_exemptions": "चलाने से पहले जाँचें: चरण {stage} की एक पाबंदी लागू हो सकती है।",
+}
+
+
+def current_stage() -> int:
+    try:
+        return int(table("STATE_TABLE").get_item(Key={"id": "current"})["Item"]["stage"])
+    except Exception as error:  # table unreachable or not seeded: use the packaged seed
+        log.warning("grap_state unavailable, using seed file: %r", error)
+        return int(json.loads((HERE / "grap_state.json").read_text(encoding="utf-8"))["stage"])
+
+
+def reword(clause: str, language: str) -> str:
+    """One plain sentence restating the clause, or "" if Bedrock is unavailable."""
+    try:
+        reply = boto3.client("bedrock-runtime", config=FAST).converse(
+            modelId=os.environ["ANSWER_MODEL_ID"],
+            system=[{"text": f"Restate the clause in one plain {language} sentence. Add no facts. "
+                             "Do not say whether anyone's vehicle is allowed."}],
+            messages=[{"role": "user", "content": [{"text": clause}]}],
+            inferenceConfig={"maxTokens": 200, "temperature": 0},
+        )
+        return reply["output"]["message"]["content"][0]["text"].strip()
+    except Exception as error:
+        log.warning("reword failed: %r", error)
+        return ""
+
+
+def pdf_url(filename: str) -> str:
+    try:
+        return boto3.client("s3").generate_presigned_url(
+            "get_object", ExpiresIn=3600,
+            Params={"Bucket": os.environ["CORPUS_BUCKET"], "Key": f"raw/{filename}"})
+    except Exception as error:
+        log.warning("presign failed: %r", error)
+        return ""
+
+
+def explain(verdict: str, stage: int, rules: list[dict[str, Any]]) -> tuple[str, str]:
+    """Verdict sentence from the engine, then conditions; the LLM only restates the clause."""
+    english = [VERDICT_EN[verdict].format(stage=stage)]
+    hindi = [VERDICT_HI[verdict].format(stage=stage)]
+    if verdict == "not_allowed":
+        english.append(reword(rules[0]["text_en"], "English"))
+        hindi.append(reword(rules[0]["text_en"], "Hindi"))
+        if rules[0]["exemptions"]:
+            english.append("Exemption: " + " ".join(rules[0]["exemptions"]))
+            hindi.append("छूट केवल दिव्यांग व्यक्तियों के निजी उपयोग के अनुकूलित वाहनों के लिए है।")
+    english += dict.fromkeys(r["condition_en"] for r in rules if r["condition_en"])
+    hindi += dict.fromkeys(r["condition_hi"] for r in rules if r["condition_hi"])
+    return " ".join(filter(None, english)), " ".join(filter(None, hindi))
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     body = read_body(event)
-    if body is None or any(not body.get(f) for f in FIELDS):
-        return respond({"error": f"required fields: {', '.join(FIELDS)}"}, 400)
-    # G0 stub: sample data only. G3 adds the rules engine.
+    if body is None:
+        return respond({"error": "invalid JSON body"}, 400)
+    bad = [name for name, allowed in CHOICES.items() if body.get(name) not in allowed]
+    if bad or not isinstance(body.get("essential_goods", False), bool):
+        return respond({"error": f"invalid or missing: {', '.join(bad or ['essential_goods'])}"}, 400)
+
+    stage = current_stage()
+    verdict, rules = decide(body, stage)
+    explanation, explanation_hi = explain(verdict, stage, rules)
+    if body.get("essential_goods") and verdict != "allowed":
+        explanation += " The schedule gives no exemption for carrying essential goods."
+        explanation_hi += " आवश्यक सामान ले जाने पर अनुसूची में कोई छूट नहीं है।"
+    order = DATA["order"]
+    top = rules[0] if rules else None  # none only when no stage is invoked
+    log.info(json.dumps({"vehicle": body, "stage": stage, "verdict": verdict,
+                         "rules": [r["rule_id"] for r in rules]}, ensure_ascii=False))
     return respond({
-        "verdict": "check_exemptions",
-        "stage": 2,
-        "rule_id": "S2-SAMPLE",
-        "explanation": "[SAMPLE] Placeholder, not a real verdict.",
-        "explanation_hi": "[नमूना] यह असली निर्णय नहीं है।",
-        "citation": {"order_no": "SAMPLE-ORDER", "date": "2026-11-02",
-                     "title": "Sample citation", "page": 1,
-                     "url": "https://example.com/sample.pdf"},
+        "verdict": verdict,
+        "stage": stage,
+        "rule_id": top["rule_id"] if top else "NONE",
+        "explanation": explanation,
+        "explanation_hi": explanation_hi,
+        "citation": {"order_no": order["order_no"], "date": order["date"], "title": order["title"],
+                     "page": top["source"]["page"] if top else DATA["general"]["page"],
+                     "url": pdf_url(order["file"])},
     })

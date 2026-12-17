@@ -8,6 +8,10 @@ Parameters:
     Default: ""
     Description: Frontend origin for CORS, e.g. https://main.abc123.amplifyapp.com (no trailing slash)
 
+  AnswerModelId:
+    Type: String
+    Default: us.amazon.nova-lite-v1:0
+
 Conditions:
   HasAmplifyDomain: !Not [!Equals [!Ref AmplifyDomain, ""]]
 
@@ -53,6 +57,19 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: vehicle.app.lambda_handler
+      Environment:
+        Variables:
+          CORPUS_BUCKET: !Ref CorpusBucket
+          ANSWER_MODEL_ID: !Ref AnswerModelId
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref GrapStateTable}
+        - S3ReadPolicy: {BucketName: !Ref CorpusBucket}
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - arn:aws:bedrock:*::foundation-model/amazon.nova-*
+                - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*"
       Events:
         VehicleCheck:
           Type: HttpApi

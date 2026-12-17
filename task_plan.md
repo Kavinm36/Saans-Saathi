@@ -13,3 +13,15 @@ User runs aws login, then approves sam deploy. After deploy: curl tests, Textrac
 - [x] PDFs in data/raw, sources.csv
 - [x] scripts/preprocess_pdfs.py, scripts/upload_corpus.py
 - [ ] Textract + acceptance tests (needs AWS credentials)
+
+### Phase 3: G3 rules engine
+**Status:** complete
+- [x] grap_rules.json + schema.json
+- [x] vehicle handler + tests
+- [x] docs/RULES_REVIEW.md, commit, push
+
+### Phase 4: G1-OCR local OCR fallback
+**Status:** pending
+
+### Phase 5: G5-prep eval runner
+**Status:** pending

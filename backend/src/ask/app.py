@@ -1,3 +1,4 @@
+import uuid
 from typing import Any
 
 from common.http import DISCLAIMER, read_body, respond
@@ -8,6 +9,7 @@ def _ask(body: dict[str, Any]) -> dict[str, Any]:
         return respond({"error": "question is required"}, 400)
     # G0 stub: sample data only. G2 adds retrieval.
     return respond({
+        "answer_id": str(uuid.uuid4()),
         "answer": "[SAMPLE] This is placeholder text, not real GRAP guidance.",
         "lang": "hi" if body.get("lang") == "hi" else "en",
         "mode": "rag",
