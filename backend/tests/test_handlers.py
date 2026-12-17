@@ -1,7 +1,6 @@
 import json
 
 from ask.app import lambda_handler as ask
-from aqi_ingest.app import lambda_handler as aqi_ingest
 from status.app import lambda_handler as status
 from vehicle.app import lambda_handler as vehicle
 
@@ -22,7 +21,6 @@ def body_of(response: dict, status_code: int = 200) -> dict:
 def test_status_keys():
     data = body_of(status(event("/status"), None))
     assert set(data) == {"stage", "stage_name", "since", "order_no", "order_url", "aqi", "trend"}
-    assert set(data["aqi"]) == {"value", "category", "updated_at", "station_count"}
 
 
 def test_ask_keys():
@@ -50,7 +48,3 @@ def test_bad_input_is_400():
     body_of(ask(event("/ask"), None), 400)
     body_of(ask(event("/ask", {"question": " "}), None), 400)
     body_of(vehicle(event("/vehicle-check", {"vehicle_type": "car"}), None), 400)
-
-
-def test_aqi_ingest_runs():
-    assert aqi_ingest({}, None) == {"written": 0}

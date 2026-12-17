@@ -92,6 +92,13 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: status.app.lambda_handler
+      Environment:
+        Variables:
+          CORPUS_BUCKET: !Ref CorpusBucket
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref GrapStateTable}
+        - DynamoDBReadPolicy: {TableName: !Ref AqiReadingsTable}
+        - S3ReadPolicy: {BucketName: !Ref CorpusBucket}
       Events:
         Status:
           Type: HttpApi
@@ -101,6 +108,9 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: aqi_ingest.app.lambda_handler
+      Policies:
+        - DynamoDBWritePolicy: {TableName: !Ref AqiReadingsTable}
+        - SSMParameterReadPolicy: {ParameterName: saans/datagov_key}
       Events:
         Hourly:
           Type: ScheduleV2

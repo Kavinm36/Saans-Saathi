@@ -212,7 +212,7 @@ function Banner({ hi }: { hi: boolean }) {
   }[trend];
   const mins = Math.max(
     0,
-    Math.floor((now - Date.parse(aqi.updated_at)) / 60000),
+    Math.floor((now - Date.parse(aqi?.updated_at ?? "")) / 60000),
   );
   return (
     <section className={"banner stage" + stage}>
@@ -236,17 +236,27 @@ function Banner({ hi }: { hi: boolean }) {
           </a>
         </div>
       </div>
-      <div className="reading">
-        <strong className="flex items-center gap-1">
-          AQI <b>{aqi.value}</b> <Trend aria-label={trend} />
-          <span className="aqi" data-category={aqi.category}>
-            {hi ? (categories[aqi.category] ?? aqi.category) : aqi.category}
+      {aqi ? (
+        <div className="reading">
+          <strong className="flex items-center gap-1">
+            AQI <b>{aqi.value}</b> <Trend aria-label={trend} />
+            <span className="aqi" data-category={aqi.category}>
+              {hi ? (categories[aqi.category] ?? aqi.category) : aqi.category}
+            </span>
+          </strong>
+          <span>
+            {hi ? mins + " मिनट पहले अपडेट" : "Updated " + mins + " min ago"}
           </span>
-        </strong>
-        <span>
-          {hi ? mins + " मिनट पहले अपडेट" : "Updated " + mins + " min ago"}
-        </span>
-      </div>
+        </div>
+      ) : (
+        <div className="reading">
+          <span>
+            {hi
+              ? "AQI उपलब्ध नहीं — चरण CAQM के आदेश से तय होता है"
+              : "AQI unavailable — the stage is set by the CAQM order"}
+          </span>
+        </div>
+      )}
     </section>
   );
 }

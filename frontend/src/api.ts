@@ -9,7 +9,7 @@ export type Status = Stage & {
     category: string;
     updated_at: string;
     station_count: number;
-  };
+  } | null;
   trend: "rising" | "falling" | "steady";
 };
 export type Citation = {

@@ -74,6 +74,7 @@ docs/                      # PLAN.md, SOURCES.md, PROMPTS.md, EVAL_QUESTIONS.md,
   "aqi": { "value": 412, "category": "Severe", "updated_at": "2026-12-17T10:00:00+05:30", "station_count": 38 },
   "trend": "rising" }
 ```
+`aqi` is `null` until the first reading is stored. After that a failed fetch keeps the last good reading.
 ### POST /ask
 Request: `{ "question": "क्या आज BS-IV डीज़ल कार चला सकते हैं?", "lang": "auto" }`
 Response:
