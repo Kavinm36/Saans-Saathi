@@ -34,13 +34,30 @@ try {
   await page.getByText("GRAP Stage II").waitFor();
   await page.evaluate(() => document.fonts.ready);
   const shot = (name) =>
-    page.screenshot({ path: ".screenshots/" + name + ".png", fullPage: false });
+    page.screenshot({
+      path: ".screenshots/" + name + ".png",
+      fullPage: false,
+      animations: "disabled",
+    });
 
+  const checkFooter = async () => {
+    const footer = await page.locator("footer").boundingBox();
+    const dock = await page.locator("#dock").boundingBox();
+    assert.ok(
+      footer.y + footer.height <= dock.y,
+      "Disclaimer overlaps composer",
+    );
+  };
+  await checkFooter();
   await shot("explainer");
   assert.equal(await page.locator("details[open] p").count(), 3);
   await click("What is GRAP?");
   await click("हिं");
   await click("GRAP क्या है?");
+  await checkFooter();
+  console.log(
+    "390px | English and Hindi first-visit disclaimers clear the composer",
+  );
   await shot("explainer-hi");
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator(".banner[aria-busy=true]").waitFor();
@@ -189,6 +206,19 @@ try {
   await page.getByText("छूट जाँचें", { exact: true }).waitFor();
   await visible("[data-verdict] h2");
   await shot("vehicle");
+
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await click("EN");
+  await click("Ask");
+  await page.reload();
+  await page.getByText("GRAP Stage II").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const stage = await page.locator(".banner").boundingBox();
+  const tabs = await page.locator("nav").boundingBox();
+  const input = await page.locator("#dock form").boundingBox();
+  assert.ok(stage.x + stage.width < tabs.x && Math.abs(tabs.x - input.x) < 2);
+  await shot("desktop");
+  console.log("1280px | separate stage panel and aligned composer passed");
   assert.deepEqual(errors, []);
   console.log(
     "390px | allowed, not_allowed, check_exemptions and language toggle passed",

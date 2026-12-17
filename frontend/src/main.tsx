@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Wind,
+  FileText,
+  School,
+  HardHat,
+  Languages,
+  ChevronRight,
+  MapPin,
   Copy,
   Pencil,
   Send,
@@ -123,6 +129,44 @@ function Network({ hi }: { hi: boolean }) {
     </p>
   );
 }
+function Skyline() {
+  return (
+    <svg
+      className="skyline"
+      aria-hidden="true"
+      viewBox="0 0 200 140"
+      fill="currentColor"
+    >
+      <circle cx="119" cy="67" r="49" fill="#fff3cd" opacity=".84" />
+      <path
+        d="M10 127h12v-15h12V98h8v8h11V86h9v9h10v-9h18v21h32V77h15V67h9v12h14v17h15V83h12v13h13v44H10Z"
+        opacity=".17"
+      />
+      <path
+        d="M29 140v-14h9v-8h7v-9a16 16 0 0 1 13-16l3-9 3 9a16 16 0 0 1 13 16v9h9v22M154 140l7-66h-2v-3h2l2-19h-2v-3h3l2-16h-2v-3h2l2-19 2 19h2v3h-2l2 16h3v3h-2l2 19h2v3h-2l8 66"
+        opacity=".47"
+      />
+      <path
+        fillRule="evenodd"
+        d="M73 140v-6h6v-6h4V69h-4v-5h6V52h7v-6h44v6h7v12h6v5h-4v59h4v6h6v6Zm27 0h28v-36a14 19 0 0 0-28 0ZM90 57h48v3H90Z"
+      />
+      <path
+        stroke="#ffe7bc"
+        opacity=".48"
+        fill="none"
+        d="M83 72h62m-62 52h17m28 0h17M89 83h5v34h-5zm45 0h5v34h-5z"
+      />
+      <path d="M0 140q22-6 31-5t31-4l24 2v7m54 0v-4q18-7 31-5t29-8v17" />
+      <path
+        d="M35 62q4-2 9 2 1-5 8-7m-2-13q5 0 8 4 4-6 9-6m-2 18q4-1 7 2 2-5 6-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 function Banner({ hi }: { hi: boolean }) {
   const [data, set] = useState<Status>();
   const [error, fail] = useState(false);
@@ -171,29 +215,14 @@ function Banner({ hi }: { hi: boolean }) {
   );
   return (
     <section className={"banner stage" + stage}>
-      <div className="relative overflow-hidden p-4">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 160 112"
-          className="absolute bottom-0 right-0 w-36"
-          fill="currentColor"
-        >
-          <circle cx="103" cy="44" r="32" fill="white" opacity=".52" />
-          <path
-            opacity=".17"
-            d="M0 112V97h14V84h10v8h9V73h9v14h14V63h6v-7h2v7h6v20h52V72h14V61h8v19h16v32Z"
-          />
-          <path
-            opacity=".67"
-            fillRule="evenodd"
-            d="M56 112v-6h10V65h-3v-5h5v-9h5v-6h41v6h5v9h5v5h-3v41h10v6Zm24-6h27V84a13.5 15 0 0 0-27 0Zm-7-51v2h41v-2Z"
-          />
-        </svg>
-        <div className="relative">
-          <p className="font-medium">
-            Delhi-NCR · {hi ? "वायु गुणवत्ता" : "Air quality"}
+      <div className="scene">
+        <Skyline />
+        <div className="stage-copy">
+          <p className="place">
+            <MapPin />
+            Delhi-NCR {mock && <span>{hi ? "नमूना डेटा" : "Demo data"}</span>}
           </p>
-          <h1 className="text-[28px] font-semibold tracking-tight">
+          <h1 className="font-semibold">
             GRAP {hi ? "चरण" : "Stage"} {["", "I", "II", "III", "IV"][stage]}
           </h1>
           <p className="text-sm">
@@ -202,13 +231,13 @@ function Banner({ hi }: { hi: boolean }) {
               : "In force since " + date(since, hi)}
           </p>
           <a href={order_url} target="_blank" rel="noreferrer">
-            {hi ? "आदेश" : "Order"} {order_no} <ArrowUpRight />
+            <FileText /> {hi ? "आदेश" : "Order"} {order_no} <ArrowUpRight />
           </a>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-1 bg-white/55 px-4 py-3 text-sm">
+      <div className="reading">
         <strong className="flex items-center gap-1">
-          AQI {aqi.value} <Trend aria-label={trend} />
+          AQI <b>{aqi.value}</b> <Trend aria-label={trend} />
           <span className="aqi" data-category={aqi.category}>
             {hi ? (categories[aqi.category] ?? aqi.category) : aqi.category}
           </span>
@@ -229,7 +258,8 @@ function Source({ c, hi }: { c: Citation; hi: boolean }) {
       rel="noreferrer"
       title={c.title}
     >
-      {c.order_no} · {date(c.date, hi)} · {hi ? "पृ." : "p."} {c.page}
+      <FileText /> {c.order_no} · {date(c.date, hi)} · {hi ? "पृ." : "p."}{" "}
+      {c.page}
       <ArrowUpRight />
     </a>
   );
@@ -267,7 +297,7 @@ function Reply({ a, question }: Turn) {
         <Source key={i} c={c} hi={hi} />
       ))}
 
-      <div className="flex items-center gap-1 border-t border-slate-100 pt-1 text-sm">
+      <div className="feedback flex items-center gap-1 text-sm">
         <span className="mr-auto" role="status">
           {failed
             ? hi
@@ -376,6 +406,7 @@ function Verdict({
     </article>
   );
 }
+const topics = [Car, School, HardHat, Languages];
 const questions = [
   "Can I drive my BS-IV diesel car today?",
   "Are schools online?",
@@ -411,18 +442,23 @@ function Chat({ hi, active }: { hi: boolean; active: boolean }) {
     }
   }
   const chips = (
-    <div className="flex flex-wrap gap-2">
-      {questions.map((q, i) => (
-        <button
-          className="suggestion"
-          lang={i === 3 ? "hi" : "en"}
-          key={q}
-          disabled={!!pending}
-          onClick={() => send(q)}
-        >
-          {q}
-        </button>
-      ))}
+    <div className="questions">
+      {questions.map((q, i) => {
+        const Topic = topics[i];
+        return (
+          <button
+            className="suggestion"
+            lang={i === 3 ? "hi" : "en"}
+            key={q}
+            disabled={!!pending}
+            onClick={() => send(q)}
+          >
+            <Topic />
+            <span>{q}</span>
+            <ChevronRight />
+          </button>
+        );
+      })}
     </div>
   );
   const placeholder = hi ? "GRAP के बारे में पूछें" : "Ask about GRAP rules";
@@ -468,7 +504,7 @@ function Chat({ hi, active }: { hi: boolean; active: boolean }) {
       <div ref={end} className="h-3" />
       {active &&
         createPortal(
-          <div className="composer mx-auto max-w-xl px-4">
+          <div className="composer">
             {started && (
               <>
                 <button
@@ -684,8 +720,8 @@ function App() {
     document.documentElement.lang = lang;
   }, [lang]);
   return (
-    <main className="mx-auto max-w-xl px-4 pb-6">
-      <header className="flex items-center justify-between py-4">
+    <main className="shell">
+      <header className="flex items-center justify-between py-3">
         <div className="flex gap-2 items-center">
           <Wind className="logo" />
           <div className="leading-tight">
@@ -695,7 +731,7 @@ function App() {
             </div>
           </div>
         </div>
-        <div className="flex gap-1">
+        <div className="languages">
           {(["en", "hi"] as const).map((l) => (
             <button
               lang={l}
@@ -708,33 +744,32 @@ function App() {
           ))}
         </div>
       </header>
-      {mock && (
-        <p className="mb-2 text-sm text-center">
-          {hi ? "नमूना डेटा · वास्तविक आदेश नहीं" : "Demo data · Sample orders only"}
-        </p>
-      )}
       <Network hi={hi} />
-      <Banner hi={hi} />
-      <nav className="mt-2 mb-3 grid grid-cols-[2fr_3fr]">
-        <button aria-pressed={!vehicle} onClick={() => select(false)}>
-          <MessageCircle />
-          {hi ? "पूछें" : "Ask"}
-        </button>
-        <button aria-pressed={vehicle} onClick={() => select(true)}>
-          <Car />
-          {hi ? "वाहन जाँचें" : "Check my vehicle"}
-        </button>
-      </nav>
-      <div hidden={vehicle}>
-        <Explainer hi={hi} />
-        <Chat hi={hi} active={!vehicle} />
+      <aside>
+        <Banner hi={hi} />
+      </aside>
+      <div className="workspace">
+        <nav className="grid grid-cols-[2fr_3fr]">
+          <button aria-pressed={!vehicle} onClick={() => select(false)}>
+            <MessageCircle />
+            {hi ? "पूछें" : "Ask"}
+          </button>
+          <button aria-pressed={vehicle} onClick={() => select(true)}>
+            <Car />
+            {hi ? "वाहन जाँचें" : "Check my vehicle"}
+          </button>
+        </nav>
+        <div hidden={vehicle}>
+          <Explainer hi={hi} />
+          <Chat hi={hi} active={!vehicle} />
+        </div>
+        <div hidden={!vehicle}>
+          <VehicleCheck hi={hi} />
+        </div>
+        <footer className="text-center text-xs">
+          {hi ? "यह कानूनी सलाह नहीं है। आधिकारिक CAQM आदेश मान्य हैं।" : disclaimer}
+        </footer>
       </div>
-      <div hidden={!vehicle}>
-        <VehicleCheck hi={hi} />
-      </div>
-      <footer className="mt-6 text-center text-xs">
-        {hi ? "यह कानूनी सलाह नहीं है। आधिकारिक CAQM आदेश मान्य हैं।" : disclaimer}
-      </footer>
     </main>
   );
 }
