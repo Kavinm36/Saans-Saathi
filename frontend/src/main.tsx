@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Wind,
+  Copy,
+  Pencil,
   Send,
   ThumbsUp,
   ThumbsDown,
@@ -20,6 +22,7 @@ import {
   ask,
   feedback,
   check,
+  clauses,
   disclaimer,
   mock,
   type Status,
@@ -193,7 +196,18 @@ function Reply({ a, question, id }: Turn) {
     </article>
   );
 }
-function Verdict({ r, hi }: { r: Result; hi: boolean }) {
+
+function Verdict({
+  r,
+  hi,
+  summary,
+}: {
+  r: Result;
+  hi: boolean;
+  summary: string;
+}) {
+  const [copied, setCopied] = useState<"ok" | "failed">();
+
   const Icon = {
     allowed: CircleCheck,
     not_allowed: Ban,
@@ -204,8 +218,27 @@ function Verdict({ r, hi }: { r: Result; hi: boolean }) {
     not_allowed: hi ? "अनुमति नहीं है" : "NOT ALLOWED",
     check_exemptions: hi ? "छूट जाँचें" : "CHECK EXEMPTIONS",
   }[r.verdict];
+
+  const c = r.citation;
+  const explanation = hi ? r.explanation_hi : r.explanation;
+  async function share() {
+    const prefix = mock ? (hi ? "नमूना · " : "Demo · ") : "";
+    const text = [
+      prefix + "Saans Saathi · GRAP " + r.stage + " · " + label,
+      summary,
+      explanation,
+      c.order_no + " · " + c.date + " · " + (hi ? "पृ. " : "p. ") + c.page,
+      c.url + "#page=" + c.page,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      setCopied("failed");
+    }
+  }
   return (
-    <article data-verdict={r.verdict} className={r.verdict}>
+    <article data-verdict={r.verdict} className={r.verdict + " result"}>
       <h2 className="flex gap-2 items-center">
         <Icon />
         {label}
@@ -213,8 +246,31 @@ function Verdict({ r, hi }: { r: Result; hi: boolean }) {
       <p>
         GRAP {hi ? "चरण" : "Stage"} {r.stage} · {r.rule_id}
       </p>
-      <p className="mt-2">{hi ? r.explanation_hi : r.explanation}</p>
+      <p className="mt-2">{explanation}</p>
+
+      {mock && clauses[r.rule_id] && (
+        <blockquote lang="en" className="mt-4 border-l-2 pl-3 text-sm">
+          “{clauses[r.rule_id]}”
+        </blockquote>
+      )}
       <Source c={r.citation} hi={hi} />
+      <button onClick={share} className="mt-2 w-full bg-white">
+        <Copy />
+        {copied === "ok"
+          ? hi
+            ? "कॉपी हो गया"
+            : "Copied"
+          : hi
+            ? "साझा करें"
+            : "Share"}
+      </button>
+      {copied === "failed" && (
+        <p role="alert">
+          {hi
+            ? "कॉपी नहीं हुआ। क्लिपबोर्ड की अनुमति दें।"
+            : "Couldn’t copy. Allow clipboard access and try again."}
+        </p>
+      )}
     </article>
   );
 }
@@ -243,7 +299,14 @@ function Chat({ hi }: { hi: boolean }) {
       const a = await ask(question);
       if (!a.citations?.length && a.mode !== "declined")
         throw Error("No citation");
-      setTurns((old) => [...old, { question, a, id: crypto.getRandomValues(new Uint32Array(4)).join("-") }]);
+      setTurns((old) => [
+        ...old,
+        {
+          question,
+          a,
+          id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
+        },
+      ]);
     } catch {
       setError(question);
     } finally {
@@ -325,24 +388,168 @@ function Chat({ hi }: { hi: boolean }) {
     </>
   );
 }
-function Preview({ hi }: { hi: boolean }) {
-  const [results, list] = useState<Result[]>([]);
-  useEffect(() => {
-    const v: Vehicle = {
-      vehicle_type: "goods",
-      fuel: "diesel",
-      bs_norm: "BS-III",
-      district: "Delhi",
-      essential_goods: false,
-    };
 
-    Promise.all([
-      check({ ...v, vehicle_type: "car" }),
-      check(v),
-      check({ ...v, essential_goods: true }),
-    ]).then(list);
-  }, []);
-  return results.map((r) => <Verdict key={r.verdict} r={r} hi={hi} />);
+const fields = {
+  vehicle_type: {
+    label: ["Vehicle type", "वाहन का प्रकार"],
+    options: {
+      car: ["Car", "कार"],
+      taxi: ["Taxi", "टैक्सी"],
+      two_wheeler: ["Two-wheeler", "दोपहिया"],
+      goods: ["Goods vehicle", "मालवाहक"],
+      bus: ["Bus", "बस"],
+    },
+  },
+  fuel: {
+    label: ["Fuel", "ईंधन"],
+    options: {
+      diesel: ["Diesel", "डीज़ल"],
+      petrol: ["Petrol", "पेट्रोल"],
+      electric: ["Electric", "इलेक्ट्रिक"],
+      cng: ["CNG", "सीएनजी"],
+    },
+  },
+  bs_norm: {
+    label: ["BS norm", "बीएस मानक"],
+    options: {
+      "BS-III": ["BS-III", "BS-III"],
+      "BS-IV": ["BS-IV", "BS-IV"],
+      "BS-VI": ["BS-VI", "BS-VI"],
+    },
+  },
+  district: {
+    label: ["District", "ज़िला"],
+    options: {
+      Delhi: ["Delhi", "दिल्ली"],
+      Gurugram: ["Gurugram", "गुरुग्राम"],
+      Faridabad: ["Faridabad", "फ़रीदाबाद"],
+      Ghaziabad: ["Ghaziabad", "गाज़ियाबाद"],
+      "Gautam Budh Nagar": [
+        "Noida (Gautam Budh Nagar)",
+        "नोएडा (गौतम बुद्ध नगर)",
+      ],
+      Sonipat: ["Sonipat", "सोनीपत"],
+      other: ["Other", "अन्य"],
+    },
+  },
+} satisfies {
+  [K in Exclude<keyof Vehicle, "essential_goods">]: {
+    label: string[];
+    options: Record<Vehicle[K], string[]>;
+  };
+};
+const keys = Object.keys(fields) as (keyof typeof fields)[];
+function VehicleCheck({ hi }: { hi: boolean }) {
+  const [v, set] = useState<Vehicle>({
+    vehicle_type: "taxi",
+    fuel: "diesel",
+    bs_norm: "BS-IV",
+    district: "Gautam Budh Nagar",
+    essential_goods: false,
+  });
+  const [result, show] = useState<Result>();
+  const [busy, wait] = useState(false);
+  const [error, fail] = useState(false);
+  const i = hi ? 1 : 0;
+  const goods = hi ? "आवश्यक सामान ले जा रहे हैं" : "Carrying essential goods";
+  async function submit() {
+    wait(true);
+    fail(false);
+    try {
+      const r = await check(v);
+      if (!r.citation?.url) throw Error("Missing citation");
+      show(r);
+    } catch {
+      fail(true);
+    } finally {
+      wait(false);
+    }
+  }
+  if (result) {
+    const details = keys.map((k) => {
+      const options: Record<string, string[]> = fields[k].options;
+      return options[v[k]][i];
+    });
+    if (v.essential_goods) details.push(goods);
+    const summary = details.join(" · ");
+    return (
+      <section aria-live="polite">
+        <div className="flex items-center gap-3">
+          <p className="flex-1 font-medium">{summary}</p>
+          <button className="text-[#075e55]" onClick={() => show(undefined)}>
+            <Pencil />
+            {hi ? "बदलें" : "Edit"}
+          </button>
+        </div>
+        <Verdict r={result} hi={hi} summary={summary} />
+      </section>
+    );
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <fieldset disabled={busy} className="grid grid-cols-2 gap-x-4 gap-y-3">
+        {keys.map((k) => (
+          <label
+            key={k}
+            className={
+              "text-sm font-medium " +
+              (k === "vehicle_type" || k === "district" ? "col-span-2" : "")
+            }
+          >
+            {fields[k].label[i]}
+            <select
+              name={k}
+              value={v[k]}
+              onChange={(e) =>
+                set({
+                  ...v,
+                  [k]: e.target.value,
+                  ...(k === "vehicle_type" ? { essential_goods: false } : {}),
+                })
+              }
+            >
+              {Object.entries(fields[k].options).map(([value, names]) => (
+                <option key={value} value={value}>
+                  {names[i]}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label className="col-span-2 flex min-h-12 items-center justify-between gap-2">
+          {goods}
+          <input
+            type="checkbox"
+            role="switch"
+            checked={v.essential_goods}
+            onChange={(e) => set({ ...v, essential_goods: e.target.checked })}
+          />
+        </label>
+        <button className="primary col-span-2 min-h-12">
+          <Car />
+          {busy
+            ? hi
+              ? "जाँच जारी है…"
+              : "Checking…"
+            : hi
+              ? "वाहन की जाँच करें"
+              : "Check vehicle"}
+        </button>
+      </fieldset>
+      {error && (
+        <p role="alert">
+          {hi
+            ? "जाँच नहीं हो सकी। फिर कोशिश करें।"
+            : "Couldn’t check this vehicle. Please try again."}
+        </p>
+      )}
+    </form>
+  );
 }
 function App() {
   const [lang, set] = useState<Lang>("en");
@@ -395,7 +602,9 @@ function App() {
       <div hidden={vehicle}>
         <Chat hi={hi} />
       </div>
-      {vehicle && mock && <Preview hi={hi} />}
+      <div hidden={!vehicle}>
+        <VehicleCheck hi={hi} />
+      </div>
       <footer className="mt-6 text-center text-xs">
         {hi ? "यह कानूनी सलाह नहीं है। आधिकारिक CAQM आदेश मान्य हैं।" : disclaimer}
       </footer>
@@ -403,4 +612,3 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
-

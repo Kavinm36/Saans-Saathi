@@ -1,4 +1,4 @@
-/* global process, console, document */
+/* global process, console, document, navigator */
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -36,7 +36,7 @@ try {
   await shot("home");
   for (const [i, mode] of ["rules", "rag", "rag", "rag"].entries()) {
     await page.locator(".suggestion").nth(i).click();
-    await visible("article[data-mode]:nth-of-type(1)");
+
     await page.locator("[data-mode]").nth(i).waitFor();
     assert.equal(
       await page.locator("[data-mode]").nth(i).getAttribute("data-mode"),
@@ -52,11 +52,8 @@ try {
   assert.equal(await link.getAttribute("target"), "_blank");
   const pdf = await page.request.get(await link.getAttribute("href"));
   assert.ok(pdf.ok() && (await pdf.body()).toString("ascii", 0, 4) === "%PDF");
-  await page.locator("input").fill("Does GRAP apply in Bengaluru?");
-  await clickSend();
-  async function clickSend() {
-    await page.getByRole("button", { name: "Send" }).click();
-  }
+  await page.getByRole("textbox").fill("Does GRAP apply in Bengaluru?");
+  await page.getByRole("button", { name: "Send" }).click();
   await visible("[data-mode=declined]");
   console.log(
     "Four suggestions, feedback, sample PDF and typed decline passed",
@@ -73,10 +70,38 @@ try {
   );
   await shot("ask");
   await click("Check my vehicle");
+
+  await shot("form");
   for (const verdict of ["allowed", "not_allowed", "check_exemptions"]) {
+    if (verdict !== "allowed") await click("Edit");
+    if (verdict === "not_allowed") {
+      for (const [name, value] of Object.entries({
+        vehicle_type: "goods",
+        bs_norm: "BS-III",
+        district: "Delhi",
+      }))
+        await page.locator("select[name=" + name + "]").selectOption(value);
+    }
+    if (verdict === "check_exemptions") await page.getByRole("switch").check();
+    await click("Check vehicle");
     await visible("[data-verdict=" + verdict + "] a");
+
+    await visible("[data-verdict] blockquote");
+    await shot(verdict);
+    await click("Share");
+    await page.getByText("Copied", { exact: true }).waitFor();
+    const summary = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(
+      summary.includes("Demo") &&
+        summary.includes(verdict.replaceAll("_", " ").toUpperCase()) &&
+        summary.includes("DEMO-02"),
+    );
   }
+  console.log(
+    "Vehicle form, clause and clipboard summary passed for all verdicts",
+  );
   await click("हिं");
+  await page.getByText("छूट जाँचें", { exact: true }).waitFor();
   await visible("[data-verdict] h2");
   await shot("vehicle");
   assert.deepEqual(errors, []);

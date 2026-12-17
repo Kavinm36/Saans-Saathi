@@ -166,3 +166,52 @@ article .source {
   padding: 0 8px;
   margin-bottom: 8px;
 }
+
+select {
+  display: block;
+  margin-top: 8px;
+  background: white;
+  border: 1px solid #adc4c2;
+  border-radius: 12px;
+  min-height: 48px;
+  width: 100%;
+  padding: 0 8px;
+  font-size: 16px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+[role="switch"] {
+  appearance: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 20px;
+  background: #65787a;
+  padding: 4px;
+  cursor: pointer;
+}
+[role="switch"]::after {
+  content: "";
+  display: block;
+  background: white;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+[role="switch"]:checked {
+  background: #075e55;
+}
+[role="switch"]:checked::after {
+  transform: translateX(20px);
+}
+.result {
+  padding: 20px;
+}
+.result h2 {
+  font-size: clamp(20px, 6vw, 28px);
+  margin-bottom: 4px;
+}
+.result h2 svg {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
