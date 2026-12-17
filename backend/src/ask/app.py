@@ -1,22 +1,160 @@
+import json
+import logging
+import os
+import re
+import time
 import uuid
 from typing import Any
 
+import boto3
+
+from ask.rules import route
+from common.ddb import table
 from common.http import DISCLAIMER, read_body, respond
+from vehicle.app import HERE as VEHICLE_DIR, pdf_url
+from vehicle.engine import DATA
+
+log = logging.getLogger()
+log.setLevel(logging.INFO)
+
+DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+HINGLISH = re.compile(r"\b(kya|hai|hain|kar|sakte|sakta|sakti|gaadi|gadi|aaj|nahi|mein|chala|chalana|kab|kaun)\b",
+                      re.I)
+TODAY = re.compile(r"\b(today|current(ly)?|now|in force)\b|आज|अभी|वर्तमान", re.I)
+MARKER = re.compile(r"=== PAGE (\d+) ===")
+SYSTEM = """You answer questions about GRAP (Graded Response Action Plan) for Delhi-NCR using ONLY the
+numbered excerpts from official CAQM orders.
+- Use only facts stated in the excerpts. Never use outside knowledge. Never guess.
+- If the excerpts do not answer the question, or it is about a place outside Delhi-NCR, or it asks for
+  something other than what GRAP orders say, reply exactly: DECLINE
+- Say which GRAP stage the answer applies to. Quote the key phrases from the excerpts.
+- Reply in {language}. At most 120 words.
+- Last line: SOURCES: <comma-separated numbers of the excerpts you used>"""
+_texts: dict[str, str] = {}
+
+
+def detect(question: str, requested: str | None) -> str:
+    if requested in ("hi", "en"):
+        return requested
+    return "hi" if DEVANAGARI.search(question) or len(HINGLISH.findall(question)) >= 2 else "en"
+
+
+def converse(system: str, text: str, max_tokens: int) -> str:
+    reply = boto3.client("bedrock-runtime").converse(
+        modelId=os.environ["ANSWER_MODEL_ID"], system=[{"text": system}],
+        messages=[{"role": "user", "content": [{"text": text}]}],
+        inferenceConfig={"maxTokens": max_tokens, "temperature": 0})
+    return reply["output"]["message"]["content"][0]["text"].strip()
+
+
+def state() -> dict[str, Any]:
+    try:
+        item = table("STATE_TABLE").get_item(Key={"id": "current"})["Item"]
+    except Exception as error:  # not seeded or unreachable: use the packaged seed
+        log.warning("grap_state unavailable, using seed: %r", error)
+        item = json.loads((VEHICLE_DIR / "grap_state.json").read_text(encoding="utf-8"))
+    return {**item, "stage": int(item["stage"])}
+
+
+def retrieve(query: str, count: int, source_file: str | None = None) -> list[dict[str, Any]]:
+    config: dict[str, Any] = {"numberOfResults": count}
+    if source_file:
+        config["filter"] = {"equals": {"key": "source_file", "value": source_file}}
+    return boto3.client("bedrock-agent-runtime").retrieve(
+        knowledgeBaseId=os.environ["KB_ID"], retrievalQuery={"text": query},
+        retrievalConfiguration={"vectorSearchConfiguration": config})["retrievalResults"]
+
+
+def flat(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def page_of(chunk: dict[str, Any]) -> int | None:
+    """Last page marker before the chunk in its clean text (a 300-token chunk rarely holds one)."""
+    name = chunk["metadata"]["source_file"]
+    if name not in _texts:
+        obj = boto3.client("s3").get_object(Bucket=os.environ["CORPUS_BUCKET"],
+                                            Key=f"clean/{name.removesuffix('.pdf')}.txt")
+        _texts[name] = flat(obj["Body"].read().decode("utf-8"))
+    text, part = _texts[name], flat(chunk["content"]["text"])
+    at = text.find(part[:80])
+    before = MARKER.findall(text[:at]) if at >= 0 else []
+    inside = MARKER.findall(part)
+    return int(before[-1]) if before else int(inside[0]) if inside else None
+
+
+def citation(chunk: dict[str, Any]) -> dict[str, Any]:
+    meta = chunk["metadata"]
+    return {"order_no": meta["order_no"], "date": meta["date"], "title": meta.get("subject", ""),
+            "page": page_of(chunk), "url": pdf_url(meta["source_file"])}
+
+
+def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
+    chunks = retrieve(question_en, 12)
+    if TODAY.search(question_en) and current.get("order_file"):
+        # golden rule 1: the stage in force comes from the latest order, so search that order too
+        chunks = retrieve(question_en, 3, current["order_file"]) + chunks
+    floor = float(os.environ.get("MIN_SCORE", "0.4"))
+    # the annexure repeats Direction 104 word for word: keep one copy of each chunk text
+    seen: set[str] = set()
+    chunks = [c for c in chunks if c.get("score", 1) >= floor
+              and not (flat(c["content"]["text"]) in seen or seen.add(flat(c["content"]["text"])))][:8]
+    if not chunks:
+        return {"mode": "declined", "citations": []}
+    excerpts = "\n\n".join(f"[{i}] {c['metadata']['order_no']} ({c['metadata']['date']})\n"
+                           f"{flat(c['content']['text'])}" for i, c in enumerate(chunks, 1))
+    note = (f"Stage in force today: Stage {current['stage']} since {current['since']} "
+            f"(order {current['order_no']}).")
+    reply = converse(SYSTEM.format(language="Hindi (Devanagari script)" if lang == "hi" else "English"),
+                     f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}", 400)
+    used = re.search(r"SOURCES:(.*)$", reply, re.S)  # the model writes "1, 4" or "[1], [4]"
+    picked = [chunks[int(n) - 1] for n in re.findall(r"\d+", used.group(1)) if 0 < int(n) <= len(chunks)] \
+        if used else []
+    if reply.strip().upper().startswith("DECLINE") or not picked:  # no citation = no answer
+        return {"mode": "declined", "citations": [citation(chunks[0])]}
+    unique = {(c["order_no"], c["page"]): c for c in map(citation, picked)}
+    return {"mode": "rag", "answer": reply[:used.start()].strip(), "citations": list(unique.values())}
+
+
+def declined_text(citations: list[dict[str, Any]], lang: str) -> str:
+    if not citations:
+        return ("पक्का नहीं — कृपया नवीनतम CAQM आदेश पढ़ें।" if lang == "hi"
+                else "Not sure — please read the latest CAQM order.")
+    c = citations[0]
+    return (f"पक्का नहीं — कृपया आदेश {c['order_no']} ({c['date']}) पढ़ें।" if lang == "hi"
+            else f"Not sure — please read order {c['order_no']} ({c['date']}).")
 
 
 def _ask(body: dict[str, Any]) -> dict[str, Any]:
-    if not str(body.get("question") or "").strip():
+    question = str(body.get("question") or "").strip()
+    if not question:
         return respond({"error": "question is required"}, 400)
-    # G0 stub: sample data only. G2 adds retrieval.
+    started, answer_id = time.time(), str(uuid.uuid4())
+    lang, current = detect(question, body.get("lang")), state()
+    try:
+        question_en = question if lang == "en" else converse(
+            "Translate the user's question to English. Output only the translation.", question, 200)
+        ruled = route(question_en, current["stage"])
+        result = ({**ruled, "answer": ruled["hi" if lang == "hi" else "en"]} if ruled
+                  else rag(question_en, lang, current))
+    except Exception as error:
+        log.exception("ask failed: %r", error)
+        order = DATA["order"]  # point at the schedule itself rather than answer
+        result = {"mode": "declined", "citations": [{
+            "order_no": order["order_no"], "date": order["date"], "title": order["title"],
+            "page": DATA["general"]["page"], "url": pdf_url(order["file"])}]}
+    if result["mode"] == "declined" and "answer" not in result:
+        result["answer"] = declined_text(result["citations"], lang)
+    log.info(json.dumps({"answer_id": answer_id, "lang": lang, "mode": result["mode"],
+                         "citations": [(c["order_no"], c["page"]) for c in result["citations"]],
+                         "ms": int((time.time() - started) * 1000)}, ensure_ascii=False))
     return respond({
-        "answer_id": str(uuid.uuid4()),
-        "answer": "[SAMPLE] This is placeholder text, not real GRAP guidance.",
-        "lang": "hi" if body.get("lang") == "hi" else "en",
-        "mode": "rag",
-        "citations": [{"order_no": "SAMPLE-ORDER", "date": "2026-11-02",
-                       "title": "Sample citation", "page": 1,
-                       "url": "https://example.com/sample.pdf"}],
-        "stage": {"stage": 2, "since": "2026-11-02"},
+        "answer_id": answer_id,
+        "answer": result["answer"],
+        "lang": lang,
+        "mode": result["mode"],
+        "citations": result["citations"],
+        "stage": {"stage": current["stage"], "since": current["since"]},
         "disclaimer": DISCLAIMER,
     })
 

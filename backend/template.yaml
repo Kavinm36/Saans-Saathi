@@ -10,7 +10,7 @@ Parameters:
 
   AnswerModelId:
     Type: String
-    Default: amazon.nova-lite-v1:0
+    Default: amazon.nova-pro-v1:0
 
 Globals:
   Function:
@@ -40,6 +40,24 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: ask.app.lambda_handler
+      Environment:
+        Variables:
+          KB_ID: !Ref KnowledgeBase
+          CORPUS_BUCKET: !Ref CorpusBucket
+          ANSWER_MODEL_ID: !Ref AnswerModelId
+          MIN_SCORE: "0.4"
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref GrapStateTable}
+        - S3ReadPolicy: {BucketName: !Ref CorpusBucket}
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:Retrieve
+              Resource: !GetAtt KnowledgeBase.KnowledgeBaseArn
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - arn:aws:bedrock:*::foundation-model/amazon.nova-*
+                - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*"
       Events:
         Ask:
           Type: HttpApi
@@ -200,6 +218,20 @@ Resources:
         ChunkingConfiguration:
           ChunkingStrategy: FIXED_SIZE
           FixedSizeChunkingConfiguration: {MaxTokens: 300, OverlapPercentage: 20}
+
+  KnowledgeBaseIdParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /saans/kb_id
+      Type: String
+      Value: !Ref KnowledgeBase
+
+  DataSourceIdParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /saans/data_source_id
+      Type: String
+      Value: !GetAtt KnowledgeBaseDataSource.DataSourceId
 
 Outputs:
   CorpusBucketName:

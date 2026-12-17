@@ -61,7 +61,10 @@ def reword(clause: str, language: str) -> str:
 
 def pdf_url(filename: str) -> str:
     try:
-        return boto3.client("s3").generate_presigned_url(
+        region = os.environ.get("AWS_REGION", "ap-southeast-2")
+        # regional endpoint + SigV4: the global endpoint answers a new bucket outside us-east-1 with 307
+        return boto3.client("s3", region_name=region, endpoint_url=f"https://s3.{region}.amazonaws.com",
+                            config=Config(signature_version="s3v4")).generate_presigned_url(
             "get_object", ExpiresIn=3600,
             Params={"Bucket": os.environ["CORPUS_BUCKET"], "Key": f"raw/{filename}"})
     except Exception as error:
