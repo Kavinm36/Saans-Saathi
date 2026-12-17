@@ -162,3 +162,6 @@ Response: `{ "verdict": "allowed|not_allowed|check_exemptions", "stage": 3, "rul
 - `npm run build` passes with zero TypeScript errors; `npm run lint` clean
 - mock mode renders all three states (rules / rag / declined) and the vehicle card's three verdicts
 - with VITE_API_URL set: real /status and /ask calls succeed in the browser (no CORS errors in console)
+
+## Project skills (.agents/skills)
+- planning-with-files for multi-step tasks; unslop for UI polish (K5); prompt-master only when asked to write prompts.

@@ -163,3 +163,9 @@ Response: `{ "verdict": "allowed|not_allowed|check_exemptions", "stage": 3, "rul
 - `npm run build` passes with zero TypeScript errors; `npm run lint` clean
 - mock mode renders all three states (rules / rag / declined) and the vehicle card's three verdicts
 - with VITE_API_URL set: real /status and /ask calls succeed in the browser (no CORS errors in console)
+
+## Project skills (.claude/skills, mirrored in .agents/skills for Codex)
+- planning-with-files: use for multi-step tasks (G1–G6, K0–K5). Keep its task_plan.md / progress.md
+  in sync with docs/PLAN.md; docs/PLAN.md stays the team-level source of truth.
+- unslop: use for frontend polish (K5) — keep the stage colours and the vehicle verdict card as the "one bright element".
+- prompt-master: only when we ask for a prompt for another AI tool (e.g. video voiceover, image for the hero).
