@@ -352,11 +352,13 @@ function Verdict({
   }[r.verdict];
 
   const c = r.citation;
-  const explanation = hi ? r.explanation_hi : r.explanation;
+  const { head, quote, tail, advisories } = layout(r, hi);
+  const explanation = romanize(hi ? r.explanation_hi : r.explanation);
+  const from = roman[Number(r.rule_id.match(/^S([1-4])/)?.[1])];
   async function share() {
     const prefix = mock ? (hi ? "नमूना · " : "Demo · ") : "";
     const text = [
-      prefix + "Saans Saathi · GRAP " + r.stage + " · " + label,
+      prefix + "Saans Saathi · GRAP " + roman[r.stage] + " · " + label,
       summary,
       explanation,
       c.order_no + " · " + c.date + " · " + (hi ? "पृ. " : "p. ") + c.page,
@@ -376,20 +378,40 @@ function Verdict({
         {label}
       </h2>
       <p>
-        GRAP {hi ? "चरण" : "Stage"} {r.stage} · {r.rule_id}
+        GRAP {hi ? "चरण" : "Stage"} {roman[r.stage]}
       </p>
       <div className="explanation">
-        {explanation.split(/“([^”]+)”/).map((part, n) =>
-          n % 2 ? (
-            <blockquote key={n} lang="en">
-              “{part}”
-            </blockquote>
-          ) : (
-            part.trim() && <p key={n}>{part.trim()}</p>
-          ),
-        )}
+        {head.map((s, n) => (
+          <p key={"h" + n}>{s}</p>
+        ))}
+        {quote && <blockquote lang="en">“{quote}”</blockquote>}
+        {tail.map((s, n) => (
+          <p key={"t" + n}>{s}</p>
+        ))}
       </div>
+      {advisories.length > 0 && (
+        <details className="more">
+          <summary>
+            {hi ? "अन्य सलाह" : "Other advisories"} ({advisories.length})
+          </summary>
+          <ul>
+            {advisories.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       <Source c={r.citation} hi={hi} />
+      {from && (
+        <details className="more">
+          <summary>{hi ? "नियम विवरण" : "Rule details"}</summary>
+          <p>
+            {hi
+              ? `नियम ${r.rule_id} · चरण ${from} से लागू`
+              : `Rule ${r.rule_id} · applies from Stage ${from}`}
+          </p>
+        </details>
+      )}
       {r.outlook.length > 0 && <Rises outlook={r.outlook} hi={hi} />}
       <button onClick={share} className="mt-2 w-full bg-white">
         <Copy />
@@ -412,6 +434,51 @@ function Verdict({
   );
 }
 const roman = ["", "I", "II", "III", "IV"];
+const romanize = (text: string) =>
+  text.replace(
+    /(Stage|चरण) ([1-4])(?!\d)/g,
+    (_, word, n) => word + " " + roman[n],
+  );
+// shortcut: advisory notes are recognised by the opening words of their condition text in
+// data/rules/grap_rules.json; update this list when those notes change
+const advisoryStarts = [
+  "Keep a valid PUC",
+  "Trucks not destined",
+  "Overaged diesel",
+  "Construction material and debris",
+  "Carrying construction material",
+  "Parking fees",
+  "The state government may introduce",
+  "वैध PUC",
+  "जिन ट्रकों",
+  "NGT/सुप्रीम",
+  "निर्माण सामग्री और मलबा",
+  "कच्ची सड़कों",
+  "पार्किंग शुल्क",
+  "राज्य सरकार ऑड-ईवन",
+];
+/** Split an explanation into lead, quoted clause, rule-specific sentences and general advisories. */
+function layout(r: Result, hi: boolean) {
+  const [lead, quote = "", rest = ""] = (
+    hi ? r.explanation_hi : r.explanation
+  ).split(/“([^”]+)”/);
+  // the clause is English in both languages, so decide repetition from the English exemption
+  const exemption = r.explanation.match(/Exemption: (.+?\.)(?=\s|$)/)?.[1];
+  const repeated = !!exemption && quote.includes(exemption);
+  const sentences = (quote ? rest : lead)
+    .split(/(?<=[.।])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const advisory = (s: string) => advisoryStarts.some((a) => s.startsWith(a));
+  return {
+    head: quote ? [romanize(lead.trim())] : [],
+    quote,
+    tail: sentences
+      .filter((s) => !advisory(s) && !(repeated && /^(Exemption:|छूट:)/.test(s)))
+      .map(romanize),
+    advisories: sentences.filter(advisory),
+  };
+}
 const verdictIcon = {
   allowed: CircleCheck,
   not_allowed: Ban,
@@ -429,30 +496,38 @@ function Rises({ outlook, hi }: { outlook: Outlook[]; hi: boolean }) {
       <ul>
         {outlook.map((o) => {
           const Icon = verdictIcon[o.verdict];
+          const body = (
+            <>
+              <Icon />
+              <span>
+                {hi ? "चरण" : "Stage"} {roman[o.stage]}
+              </span>
+              <b>{word[o.verdict]}</b>
+            </>
+          );
+          // only a restriction needs its page; "allowed" has no clause to point at
           return (
             <li key={o.stage}>
-              <a
-                className={"chip " + o.verdict}
-                data-outlook={o.verdict}
-                href={o.citation.url + "#page=" + o.citation.page}
-                target="_blank"
-                rel="noreferrer"
-                title={
-                  o.citation.order_no +
-                  " · " +
-                  (hi ? "पृ. " : "p. ") +
-                  o.citation.page
-                }
-              >
-                <Icon />
-                <span>
-                  {hi ? "चरण" : "Stage"} {roman[o.stage]}
+              {o.verdict === "not_allowed" ? (
+                <a
+                  className={"chip " + o.verdict}
+                  data-outlook={o.verdict}
+                  data-page={o.citation.page}
+                  href={o.citation.url + "#page=" + o.citation.page}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={o.citation.order_no}
+                >
+                  {body}
+                  <small>
+                    {hi ? "पृ." : "p."} {o.citation.page}
+                  </small>
+                </a>
+              ) : (
+                <span className={"chip " + o.verdict} data-outlook={o.verdict}>
+                  {body}
                 </span>
-                <b>{word[o.verdict]}</b>
-                <small>
-                  {hi ? "पृ." : "p."} {o.citation.page}
-                </small>
-              </a>
+              )}
             </li>
           );
         })}

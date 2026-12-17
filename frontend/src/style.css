@@ -598,3 +598,23 @@ select:focus-visible {
     margin-top: 24px;
   }
 }
+.result details.more {
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.result details.more summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.result details.more ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  list-style: disc;
+}

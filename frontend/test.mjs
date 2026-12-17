@@ -1,7 +1,38 @@
-/* global process, console, document, navigator */
+/* global process, console, document, navigator, window */
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
+// Backend /vehicle-check output at Stage III for a diesel BS-IV goods vehicle in Delhi, truck size not given.
+const FIXTURE = {
+  verdict: "check_exemptions",
+  stage: 3,
+  rule_id: "S3-VEH-03",
+  citation: {
+    order_no: "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+    date: "2026-09-29",
+    title: "Revised Schedule of GRAP for NCR",
+    page: 24,
+    url: "/sample.pdf",
+  },
+  explanation:
+    "Check before driving: a Stage 3 restriction may apply. To decide, tell us goods_class (LGV, MGV or HGV) and registered_in (delhi or outside). Rule text: “GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and below standard Medium Goods Vehicles (MGVs), in Delhi.” Applies to Delhi-registered Medium Goods Vehicles (MGVs). Applies to MGVs registered outside Delhi that enter Delhi. Applies to LGVs registered outside Delhi that enter Delhi.",
+  explanation_hi:
+    "चलाने से पहले जाँचें: चरण 3 की एक पाबंदी लागू हो सकती है। तय करने के लिए बताएँ: वाहन श्रेणी (LGV, MGV या HGV) और पंजीकरण (दिल्ली या बाहर)। नियम का मूल पाठ (अंग्रेज़ी): “GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and below standard Medium Goods Vehicles (MGVs), in Delhi.” दिल्ली में पंजीकृत मध्यम मालवाहक वाहनों (MGV) पर लागू। दिल्ली के बाहर पंजीकृत MGV के दिल्ली में प्रवेश पर लागू। दिल्ली के बाहर पंजीकृत LGV के दिल्ली में प्रवेश पर लागू।",
+  outlook: [
+    {
+      stage: 4,
+      verdict: "check_exemptions",
+      rule_id: "S4-VEH-01A",
+      citation: {
+        order_no: "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+        date: "2026-09-29",
+        title: "Revised Schedule of GRAP for NCR",
+        page: 27,
+        url: "/sample.pdf",
+      },
+    },
+  ],
+};
 const url = process.env.AMPLIFY_URL;
 const server = url
   ? null
@@ -182,22 +213,33 @@ try {
     for (const [name, value] of Object.entries(fields))
       await page.locator("select[name=" + name + "]").selectOption(value);
   };
+  // allowed / check chips have no link; not_allowed chips carry their page
   const chips = () =>
     page
       .locator("[data-outlook]")
       .evaluateAll((nodes) =>
         nodes.map(
-          (a) =>
-            a.dataset.outlook + "@" + a.getAttribute("href").split("#page=")[1],
+          (n) =>
+            n.dataset.outlook + (n.dataset.page ? "@" + n.dataset.page : ""),
         ),
       );
-  const run = async (fields, verdict, outlook, text, name) => {
+  const card = () => page.locator("[data-verdict]").innerText();
+  const run = async (fields, verdict, outlook, text, rule, name) => {
     await choose(fields);
     await click("Check vehicle");
     await visible("[data-verdict=" + verdict + "] a");
     assert.deepEqual(await chips(), outlook);
-    const card = await page.locator("[data-verdict]").innerText();
-    assert.ok(card.includes(text), "missing: " + text);
+    assert.ok((await card()).includes(text), "missing: " + text);
+    assert.doesNotMatch(
+      await card(),
+      /S[1-4]-VEH|Stage [1-4]\b/,
+      "rule id or digit stage on card",
+    );
+    if (rule) {
+      await click("Rule details");
+      assert.ok((await card()).includes(rule), "missing: " + rule);
+      await click("Rule details");
+    } else assert.equal(await page.getByText("Rule details").count(), 0);
     if (name === "vehicle-outlook")
       await page
         .locator(".rises")
@@ -223,20 +265,28 @@ try {
     },
     "allowed",
     ["not_allowed@24", "not_allowed@24"],
-    "If Stage 3 is invoked",
+    "Allowed today (Stage II). If Stage III is invoked:",
+    "Rule S3-VEH-02 · applies from Stage III",
     null,
   );
   await click("Check vehicle");
   await visible("[data-verdict] blockquote");
   assert.equal(await page.locator("[data-verdict] blockquote").count(), 1);
+  assert.ok((await card()).includes("Exemption: Persons with Disabilities"));
+  assert.ok((await card()).includes("Other advisories (3)"));
+  assert.ok(
+    !(await card()).includes("Keep a valid PUC"),
+    "advisories start collapsed",
+  );
   await shot("allowed");
   await click("Edit");
-  // b) BS-VI diesel car: allowed at every stage
+  // b) BS-VI diesel car: allowed at every stage, no rule to show
   await run(
     { bs_norm: "BS-VI" },
     "allowed",
-    ["allowed@14", "allowed@14"],
+    ["allowed", "allowed"],
     "No GRAP restriction applies to this vehicle at any stage",
+    null,
     null,
   );
   // goods vehicle: truck fields appear, no bus toggle; unknown size leaves Stage III/IV undecided
@@ -247,9 +297,10 @@ try {
   await run(
     {},
     "allowed",
-    ["check_exemptions@24", "check_exemptions@27"],
+    ["check_exemptions", "check_exemptions"],
     "If GRAP rises",
-    "check_exemptions",
+    "Rule S1-VEH-01 · applies from Stage I",
+    null,
   );
   await visible(".hint");
   const hint = await page.locator(".hint").innerText();
@@ -258,15 +309,21 @@ try {
     hint,
   );
   console.log("Goods fields and missing-field hint: " + hint);
-  // c) outside-registered BS-IV diesel HGV entering Delhi: allowed until Stage IV (p27)
+  // c) outside-registered BS-IV diesel HGV entering Delhi: allowed until Stage IV (p27);
+  // the exemption is part of the quoted clause, so it is not repeated
   await run(
     { goods_class: "HGV", registered_in: "outside" },
     "allowed",
-    ["allowed@14", "not_allowed@27"],
-    "If Stage 4 is invoked",
+    ["allowed", "not_allowed@27"],
+    "If Stage IV is invoked",
+    "Rule S4-VEH-01A · applies from Stage IV",
     "vehicle-outlook",
   );
   assert.equal(await page.locator(".hint").count(), 0);
+  await click("Check vehicle");
+  assert.ok(!(await card()).includes("Exemption:"), "exemption repeated");
+  assert.ok((await card()).includes("Other advisories (4)"));
+  await click("Edit");
   // d) inter-state BS-IV diesel bus: not allowed (p17)
   await choose({ vehicle_type: "bus" });
   assert.equal(await page.locator("select[name=goods_class]").count(), 0);
@@ -278,19 +335,47 @@ try {
     "not_allowed",
     ["not_allowed@17", "not_allowed@17"],
     "Do not permit inter-city/ inter-state buses",
+    "Rule S1-VEH-04 · applies from Stage I",
     "not_allowed",
   );
   console.log(
-    "Mocks a-d: verdicts, outlook chips, citation pages and clipboard passed",
+    "Mocks a-d: verdicts, Roman stages, rule details, outlook chips and clipboard passed",
   );
   await click("Check vehicle");
   await click("हिं");
   await page.getByText("अनुमति नहीं है", { exact: true }).waitFor();
   await page.getByText("GRAP बढ़ने पर", { exact: true }).waitFor();
   await visible("[data-verdict] .rises a");
-  assert.match(await page.locator("[data-outlook]").first().innerText(), /चरण/);
+  assert.match(
+    await page.locator("[data-outlook]").first().innerText(),
+    /चरण IV|चरण III/,
+  );
+  assert.match(await card(), /चरण II के तहत/);
   await shot("vehicle");
   console.log("390px | Hindi verdict card and outlook chips passed");
+
+  // check_exemptions: test-only fixture (backend output at Stage III, truck size not given)
+  await click("EN");
+  await click("Edit");
+  await page.evaluate(
+    (fixture) => (window.__vehicleFixture = fixture),
+    FIXTURE,
+  );
+  await choose({ vehicle_type: "goods" });
+  await run(
+    { goods_class: "", registered_in: "" },
+    "check_exemptions",
+    ["check_exemptions"],
+    "Check before driving: a Stage III restriction may apply.",
+    "Rule S3-VEH-03 · applies from Stage III",
+    "check_exemptions",
+  );
+  await visible(".hint");
+  assert.ok((await page.locator(".hint").innerText()).includes("Truck size"));
+  await page.evaluate(() => delete window.__vehicleFixture);
+  console.log(
+    "390px | check_exemptions fixture: Stage III card, chip and hint passed",
+  );
 
   await page.setViewportSize({ width: 1280, height: 844 });
   await click("EN");

@@ -325,7 +325,9 @@ function mockResult(v: Vehicle): Result {
 export async function check(v: Vehicle): Promise<Result> {
   if (!mock) return request("/vehicle-check", v);
   await delay();
-  return mockResult(v);
+  // test-only: test.mjs sets this to render a case the Stage II demo cannot reach
+  const fixture = (window as { __vehicleFixture?: Result }).__vehicleFixture;
+  return fixture ?? mockResult(v);
 }
 export async function feedback(
   question: string,
