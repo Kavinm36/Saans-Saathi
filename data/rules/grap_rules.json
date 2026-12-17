@@ -44,6 +44,7 @@
           "other"
         ]
       },
+      "requires": {},
       "effect": "advisory",
       "exemptions": [],
       "text_en": "Strict vigilance and enforcement of PUC norms for vehicles and stop visibly polluting vehicles by impounding and / or levying maximum penalty.",
@@ -85,6 +86,7 @@
           "other"
         ]
       },
+      "requires": {},
       "effect": "advisory",
       "exemptions": [],
       "text_en": "Strictly enforce the Hon’ble Supreme Court’s order regarding diversion of non- destined truck traffic for Delhi, through Eastern and Western Peripheral Expressways.",
@@ -95,7 +97,7 @@
         "page": 14,
         "clause": "Stage I, 10"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S1-VEH-03",
@@ -128,6 +130,7 @@
           "other"
         ]
       },
+      "requires": {},
       "effect": "advisory",
       "exemptions": [],
       "text_en": "Strictly enforce NGT / Hon’ble Supreme Court orders regarding ban on plying of overaged diesel / petrol vehicles and other restrictions as per extant statutes.",
@@ -138,7 +141,7 @@
         "page": 15,
         "clause": "Stage I, 11"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S1-VEH-04",
@@ -165,7 +168,12 @@
           "other"
         ]
       },
-      "effect": "check_exemptions",
+      "requires": {
+        "interstate_bus": [
+          true
+        ]
+      },
+      "effect": "not_allowed",
       "exemptions": [],
       "text_en": "Do not permit inter-city/ inter-state buses from any city/ town of the states of Haryana, Uttar Pradesh, Rajasthan and also from the adjoining states of Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand and J&K, other than EV / CNG / BS-VI Diesel, to ply in Delhi- NCR.",
       "condition_en": "Applies only to inter-city/inter-state buses coming from Haryana, Uttar Pradesh, Rajasthan, Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand or J&K.",
@@ -175,7 +183,7 @@
         "page": 17,
         "clause": "Stage I, 19"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S1-VEH-05",
@@ -203,7 +211,12 @@
           "other"
         ]
       },
-      "effect": "check_exemptions",
+      "requires": {
+        "interstate_bus": [
+          true
+        ]
+      },
+      "effect": "not_allowed",
       "exemptions": [],
       "text_en": "Do not permit inter-city/ inter-state buses from any city/ town of the states of Haryana, Uttar Pradesh, Rajasthan and also from the adjoining states of Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand and J&K, other than EV / CNG / BS-VI Diesel, to ply in Delhi- NCR.",
       "condition_en": "Applies only to inter-city/inter-state buses coming from Haryana, Uttar Pradesh, Rajasthan, Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand or J&K.",
@@ -213,7 +226,7 @@
         "page": 17,
         "clause": "Stage I, 19"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S1-VEH-06",
@@ -244,6 +257,7 @@
           "other"
         ]
       },
+      "requires": {},
       "effect": "advisory",
       "exemptions": [],
       "text_en": "transportation of C&D materials/ waste only in covered vehicles",
@@ -286,6 +300,7 @@
           "other"
         ]
       },
+      "requires": {},
       "effect": "advisory",
       "exemptions": [],
       "text_en": "Enhance vehicle parking fees to discourage private transport.",
@@ -322,6 +337,7 @@
           "Sonipat"
         ]
       },
+      "requires": {},
       "effect": "not_allowed",
       "exemptions": [
         "Persons with Disabilities shall be permitted to ply BS – III Petrol / BS – IV Diesel LMVs, provided that these are specifically adopted for them and are run only for their personal use."
@@ -334,7 +350,7 @@
         "page": 24,
         "clause": "Stage III, 4"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S3-VEH-02",
@@ -361,6 +377,7 @@
           "Sonipat"
         ]
       },
+      "requires": {},
       "effect": "not_allowed",
       "exemptions": [
         "Persons with Disabilities shall be permitted to ply BS – III Petrol / BS – IV Diesel LMVs, provided that these are specifically adopted for them and are run only for their personal use."
@@ -373,7 +390,7 @@
         "page": 24,
         "clause": "Stage III, 4"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S3-VEH-03",
@@ -394,7 +411,15 @@
           "Delhi"
         ]
       },
-      "effect": "check_exemptions",
+      "requires": {
+        "goods_class": [
+          "MGV"
+        ],
+        "registered_in": [
+          "delhi"
+        ]
+      },
+      "effect": "not_allowed",
       "exemptions": [],
       "text_en": "GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and below standard Medium Goods Vehicles (MGVs), in Delhi.",
       "condition_en": "Applies to Delhi-registered Medium Goods Vehicles (MGVs).",
@@ -404,7 +429,7 @@
         "page": 24,
         "clause": "Stage III, 5"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S3-VEH-04",
@@ -422,16 +447,18 @@
           "BS-IV"
         ],
         "districts": [
-          "Delhi",
-          "Gurugram",
-          "Faridabad",
-          "Ghaziabad",
-          "Gautam Budh Nagar",
-          "Sonipat",
-          "other"
+          "Delhi"
         ]
       },
-      "effect": "check_exemptions",
+      "requires": {
+        "goods_class": [
+          "MGV"
+        ],
+        "registered_in": [
+          "outside"
+        ]
+      },
+      "effect": "not_allowed",
       "exemptions": [],
       "text_en": "GNCTD to not permit diesel operated BS-IV and below standard MGVs, registered outside Delhi, to enter Delhi.",
       "condition_en": "Applies to MGVs registered outside Delhi that enter Delhi.",
@@ -441,7 +468,7 @@
         "page": 24,
         "clause": "Stage III, 6"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S3-VEH-05",
@@ -459,16 +486,18 @@
           "BS-IV"
         ],
         "districts": [
-          "Delhi",
-          "Gurugram",
-          "Faridabad",
-          "Ghaziabad",
-          "Gautam Budh Nagar",
-          "Sonipat",
-          "other"
+          "Delhi"
         ]
       },
-      "effect": "check_exemptions",
+      "requires": {
+        "goods_class": [
+          "LGV"
+        ],
+        "registered_in": [
+          "outside"
+        ]
+      },
+      "effect": "not_allowed",
       "exemptions": [],
       "text_en": "GNCTD to not permit diesel operated BS-IV and below standard Light Goods Vehicles (LGVs), registered outside Delhi, to enter Delhi.",
       "condition_en": "Applies to LGVs registered outside Delhi that enter Delhi.",
@@ -478,7 +507,7 @@
         "page": 25,
         "clause": "Stage III, 7"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S3-VEH-06",
@@ -509,6 +538,7 @@
           "other"
         ]
       },
+      "requires": {},
       "effect": "advisory",
       "exemptions": [],
       "text_en": "Movement of vehicles carrying construction materials or C&D waste on unpaved roads.",
@@ -519,7 +549,7 @@
         "page": 23,
         "clause": "Stage III, 1(i)"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S4-VEH-01A",
@@ -537,28 +567,27 @@
           "BS-IV"
         ],
         "districts": [
-          "Delhi",
-          "Gurugram",
-          "Faridabad",
-          "Ghaziabad",
-          "Gautam Budh Nagar",
-          "Sonipat",
-          "other"
+          "Delhi"
         ]
       },
-      "effect": "check_exemptions",
+      "requires": {
+        "goods_class": [
+          "HGV"
+        ]
+      },
+      "effect": "not_allowed",
       "exemptions": [
         "All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi."
       ],
       "text_en": "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi. All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi.",
-      "condition_en": "Applies only to Heavy Goods Vehicles (HGVs) entering Delhi.",
-      "condition_hi": "केवल दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।",
+      "condition_en": "Applies to Heavy Goods Vehicles (HGVs) entering Delhi.",
+      "condition_hi": "दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।",
       "source": {
         "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
         "page": 27,
         "clause": "Stage IV, 1"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S4-VEH-01B",
@@ -577,28 +606,27 @@
           "BS-VI"
         ],
         "districts": [
-          "Delhi",
-          "Gurugram",
-          "Faridabad",
-          "Ghaziabad",
-          "Gautam Budh Nagar",
-          "Sonipat",
-          "other"
+          "Delhi"
         ]
       },
-      "effect": "check_exemptions",
+      "requires": {
+        "goods_class": [
+          "HGV"
+        ]
+      },
+      "effect": "not_allowed",
       "exemptions": [
         "All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi."
       ],
       "text_en": "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi. All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi.",
-      "condition_en": "Applies only to Heavy Goods Vehicles (HGVs) entering Delhi.",
-      "condition_hi": "केवल दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।",
+      "condition_en": "Applies to Heavy Goods Vehicles (HGVs) entering Delhi.",
+      "condition_hi": "दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।",
       "source": {
         "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
         "page": 27,
         "clause": "Stage IV, 1"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S4-VEH-02",
@@ -619,7 +647,15 @@
           "Delhi"
         ]
       },
-      "effect": "check_exemptions",
+      "requires": {
+        "goods_class": [
+          "HGV"
+        ],
+        "registered_in": [
+          "delhi"
+        ]
+      },
+      "effect": "not_allowed",
       "exemptions": [
         "All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi."
       ],
@@ -631,7 +667,7 @@
         "page": 27,
         "clause": "Stage IV, 2"
       },
-      "needs_review": true
+      "needs_review": false
     },
     {
       "rule_id": "S4-VEH-03",
@@ -666,6 +702,7 @@
           "other"
         ]
       },
+      "requires": {},
       "effect": "advisory",
       "exemptions": [],
       "text_en": "State Governments may consider additional emergency measures like closure of colleges/ educational institutions and closure of non-emergency commercial activities, permitting running of vehicles on odd-even basis of registration numbers etc.",
@@ -676,7 +713,7 @@
         "page": 28,
         "clause": "Stage IV, 5"
       },
-      "needs_review": true
+      "needs_review": false
     }
   ]
 }

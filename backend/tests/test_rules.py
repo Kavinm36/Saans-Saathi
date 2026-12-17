@@ -60,12 +60,16 @@ def test_each_rule(rule):
     assert squash(rule["text_en"]) in text[page] + text.get(page + 1, "")
     sample = {k: rule["applies_to"][a][0] for k, a in (
         ("vehicle_type", "vehicle_type"), ("fuel", "fuel"), ("bs_norm", "bs_norm"), ("district", "districts"))}
-    verdict, used = decide(sample, rule["stage"])
+    sample |= {field: values[0] for field, values in rule["requires"].items()}
+    verdict, used, missing = decide(sample, rule["stage"])
     if rule["effect"] == "advisory":
         assert verdict == "allowed" or rule not in used
     else:
-        assert rule in used and verdict in (rule["effect"], "not_allowed")
+        assert rule in used and verdict == "not_allowed" and missing == []
     assert rule not in decide(sample, rule["stage"] - 1)[1]
+    for field in rule["requires"]:  # without the deciding field: not definite, and the field is named
+        verdict, used, missing = decide({k: v for k, v in sample.items() if k != field}, rule["stage"])
+        assert field in missing or verdict == "not_allowed"
 
 
 @pytest.mark.parametrize("body,stage,expected", [
@@ -74,6 +78,7 @@ def test_each_rule(rule):
     (vehicle(fuel="cng", vehicle_type="goods"), 4, "allowed"),
     (vehicle(bs_norm="BS-VI"), 4, "allowed"),
     (vehicle("goods", essential_goods=True), 3, "check_exemptions"),
+    (vehicle("goods", district="Gurugram"), 4, "allowed"),
     (vehicle(), 1, "allowed"),
     (vehicle(), 4, "not_allowed"),
     (vehicle(district="Sonipat"), 3, "not_allowed"),
@@ -122,3 +127,85 @@ def test_stage_from_dynamodb(monkeypatch):
     fake.return_value.get_item.return_value = {"Item": {"stage": 4}}
     monkeypatch.setattr(app, "table", fake)
     assert app.current_stage() == 4
+
+
+GOODS = vehicle("goods")  # diesel BS-IV in Delhi
+
+
+@pytest.mark.parametrize("extra,stage,expected,rule_id", [
+    # Stage III item 5: Delhi-registered MGV
+    ({"goods_class": "MGV", "registered_in": "delhi"}, 3, "not_allowed", "S3-VEH-03"),
+    # Stage III items 6-7: outside-registered MGV / LGV entering Delhi
+    ({"goods_class": "MGV", "registered_in": "outside"}, 3, "not_allowed", "S3-VEH-04"),
+    ({"goods_class": "LGV", "registered_in": "outside"}, 3, "not_allowed", "S3-VEH-05"),
+    # LGVs registered in Delhi are not named in Stage III
+    ({"goods_class": "LGV", "registered_in": "delhi"}, 3, "allowed", None),
+    # HGVs have no Stage III rule; Stage IV items 1-2
+    ({"goods_class": "HGV", "registered_in": "outside"}, 3, "allowed", None),
+    ({"goods_class": "HGV", "registered_in": "outside"}, 4, "not_allowed", "S4-VEH-01A"),
+    ({"goods_class": "HGV", "registered_in": "delhi"}, 4, "not_allowed", "S4-VEH-01A"),
+    ({"goods_class": "HGV"}, 4, "not_allowed", "S4-VEH-01A"),
+    ({"goods_class": "HGV", "bs_norm": "BS-VI"}, 4, "allowed", None),
+    ({"goods_class": "HGV", "fuel": "cng"}, 4, "allowed", None),
+    ({"goods_class": "HGV", "fuel": "electric"}, 4, "allowed", None),
+    ({"goods_class": "HGV", "fuel": "petrol", "bs_norm": "BS-VI"}, 4, "not_allowed", "S4-VEH-01B"),
+    # outside Delhi none of the truck rules apply
+    ({"goods_class": "MGV", "registered_in": "outside", "district": "Ghaziabad"}, 4, "allowed", None),
+])
+def test_trucks(extra, stage, expected, rule_id, monkeypatch):
+    data = call(GOODS | extra, stage, monkeypatch)[1]
+    assert data["verdict"] == expected
+    if rule_id:
+        assert data["rule_id"] == rule_id
+
+
+@pytest.mark.parametrize("extra,field", [
+    ({}, "goods_class"),
+    ({"goods_class": "MGV"}, "registered_in"),
+    ({"registered_in": "outside"}, "goods_class"),
+])
+def test_trucks_missing_field_names_it(extra, field, monkeypatch):
+    data = call(GOODS | extra, 3, monkeypatch)[1]
+    assert data["verdict"] == "check_exemptions"
+    assert field in data["explanation"]
+
+
+@pytest.mark.parametrize("extra,stage,expected", [
+    ({"interstate_bus": True}, 1, "not_allowed"),
+    ({"interstate_bus": True, "fuel": "petrol", "bs_norm": "BS-VI"}, 1, "not_allowed"),
+    ({"interstate_bus": True, "bs_norm": "BS-VI"}, 1, "allowed"),
+    ({"interstate_bus": True, "fuel": "cng"}, 4, "allowed"),
+    ({"interstate_bus": True, "fuel": "electric"}, 4, "allowed"),
+    ({"interstate_bus": False}, 4, "allowed"),
+])
+def test_buses(extra, stage, expected, monkeypatch):
+    data = call(vehicle("bus") | extra, stage, monkeypatch)[1]
+    assert data["verdict"] == expected
+
+
+def test_bus_missing_field_names_it(monkeypatch):
+    data = call(vehicle("bus"), 1, monkeypatch)[1]
+    assert data["verdict"] == "check_exemptions" and "interstate_bus" in data["explanation"]
+
+
+@pytest.mark.parametrize("body", [
+    vehicle(essential_goods=True), vehicle(bs_norm="BS-VI", essential_goods=True),
+    GOODS | {"goods_class": "MGV", "registered_in": "delhi", "essential_goods": True},
+])
+def test_essential_goods_never_changes_verdict(body, monkeypatch):
+    with_flag = call(body, 3, monkeypatch)[1]
+    without = call({k: v for k, v in body.items() if k != "essential_goods"}, 3, monkeypatch)[1]
+    assert with_flag["verdict"] == without["verdict"]
+    assert "No essential-goods exemption in the revised GRAP schedule (29.09.2026)" in with_flag["explanation"]
+    assert "No essential-goods" not in without["explanation"]
+
+
+@pytest.mark.parametrize("extra", [{"goods_class": "truck"}, {"registered_in": "Delhi"},
+                                   {"interstate_bus": "yes"}, {"interstate_bus": 1}])
+def test_invalid_optional_fields_are_400(extra, monkeypatch):
+    assert call(GOODS | extra, 3, monkeypatch)[0] == 400
+
+
+def test_optional_null_means_unknown(monkeypatch):
+    data = call(GOODS | {"goods_class": None, "registered_in": None, "interstate_bus": None}, 3, monkeypatch)[1]
+    assert data["verdict"] == "check_exemptions"

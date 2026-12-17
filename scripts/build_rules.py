@@ -20,10 +20,11 @@ CLEAN_TRUCKS = "All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be 
 
 
 def rule(rule_id, page, clause, effect, text_en, types, fuels=ALL_FUELS, bs=ALL_BS,
-         districts=ALL_DISTRICTS, exemptions=(), needs_review=False, cond=("", "")):
+         districts=ALL_DISTRICTS, exemptions=(), needs_review=False, cond=("", ""), requires=None):
     return {
         "rule_id": rule_id, "stage": int(rule_id[1]), "category": "vehicles",
         "applies_to": {"vehicle_type": types, "fuel": fuels, "bs_norm": bs, "districts": districts},
+        "requires": requires or {},
         "effect": effect, "exemptions": list(exemptions), "text_en": text_en,
         "condition_en": cond[0], "condition_hi": cond[1],
         "source": {"file": FILE, "page": page, "clause": clause}, "needs_review": needs_review,
@@ -31,14 +32,15 @@ def rule(rule_id, page, clause, effect, text_en, types, fuels=ALL_FUELS, bs=ALL_
 
 
 def diesel_and_petrol_trucks(rule_id, page, clause, text_en):
-    """Stage IV entry ban: every goods vehicle except LNG/CNG/electric/BS-VI diesel."""
-    entry = ("Applies only to Heavy Goods Vehicles (HGVs) entering Delhi.",
-             "केवल दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।")
+    """Stage IV entry ban: every HGV except LNG/CNG/electric/BS-VI diesel."""
+    entry = ("Applies to Heavy Goods Vehicles (HGVs) entering Delhi.",
+             "दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।")
+    hgv = {"goods_class": ["HGV"]}
     return [
-        rule(f"{rule_id}A", page, clause, "check_exemptions", text_en, ["goods"], ["diesel"], OLD,
-             exemptions=[CLEAN_TRUCKS], needs_review=True, cond=entry),
-        rule(f"{rule_id}B", page, clause, "check_exemptions", text_en, ["goods"], ["petrol"],
-             exemptions=[CLEAN_TRUCKS], needs_review=True, cond=entry),
+        rule(f"{rule_id}A", page, clause, "not_allowed", text_en, ["goods"], ["diesel"], OLD, ["Delhi"],
+             [CLEAN_TRUCKS], cond=entry, requires=hgv),
+        rule(f"{rule_id}B", page, clause, "not_allowed", text_en, ["goods"], ["petrol"], districts=["Delhi"],
+             exemptions=[CLEAN_TRUCKS], cond=entry, requires=hgv),
     ]
 
 
@@ -59,19 +61,18 @@ RULES = [
     rule("S1-VEH-02", 14, "Stage I, 10", "advisory",
          "Strictly enforce the Hon’ble Supreme Court’s order regarding diversion of non- destined truck "
          "traffic for Delhi, through Eastern and Western Peripheral Expressways.", ["goods"],
-         needs_review=True,
          cond=("Trucks not destined for Delhi must go via the Eastern/Western Peripheral Expressways.",
                "जिन ट्रकों की मंज़िल दिल्ली नहीं है, उन्हें पेरिफेरल एक्सप्रेसवे से जाना होगा।")),
     rule("S1-VEH-03", 15, "Stage I, 11", "advisory",
          "Strictly enforce NGT / Hon’ble Supreme Court orders regarding ban on plying of overaged diesel "
          "/ petrol vehicles and other restrictions as per extant statutes.", ALL_TYPES,
-         ["petrol", "diesel"], needs_review=True,
+         ["petrol", "diesel"],
          cond=("Overaged diesel/petrol vehicles are banned under NGT/Supreme Court orders.",
                "NGT/सुप्रीम कोर्ट के आदेशों के तहत पुराने (अवधि पार) डीज़ल/पेट्रोल वाहन प्रतिबंधित हैं।")),
-    rule("S1-VEH-04", 17, "Stage I, 19", "check_exemptions", BUS_TEXT, ["bus"], ["diesel"], OLD,
-         needs_review=True, cond=BUS),
-    rule("S1-VEH-05", 17, "Stage I, 19", "check_exemptions", BUS_TEXT, ["bus"], ["petrol"],
-         needs_review=True, cond=BUS),
+    rule("S1-VEH-04", 17, "Stage I, 19", "not_allowed", BUS_TEXT, ["bus"], ["diesel"], OLD,
+         cond=BUS, requires={"interstate_bus": [True]}),
+    rule("S1-VEH-05", 17, "Stage I, 19", "not_allowed", BUS_TEXT, ["bus"], ["petrol"],
+         cond=BUS, requires={"interstate_bus": [True]}),
     rule("S1-VEH-06", 13, "Stage I, 1", "advisory",
          "transportation of C&D materials/ waste only in covered vehicles", ["goods"],
          cond=("Construction material and debris must be carried only in covered vehicles.",
@@ -83,46 +84,47 @@ RULES = [
          "NCR State Govts. / GNCTD to impose strict restrictions on plying of BS III petrol and BS IV "
          "diesel or below standard Light Motor Vehicles (LMVs) (4 wheelers) in Delhi and in the High "
          "Vehicle Density (HVD) districts of Gurugram, Faridabad, Sonipat, Ghaziabad and Gautam Budha Nagar.",
-         ["car", "taxi"], ["petrol"], ["BS-III"], HVD, [PWD], needs_review=True),
+         ["car", "taxi"], ["petrol"], ["BS-III"], HVD, [PWD]),
     rule("S3-VEH-02", 24, "Stage III, 4", "not_allowed",
          "NCR State Govts. / GNCTD to impose strict restrictions on plying of BS III petrol and BS IV "
          "diesel or below standard Light Motor Vehicles (LMVs) (4 wheelers) in Delhi and in the High "
          "Vehicle Density (HVD) districts of Gurugram, Faridabad, Sonipat, Ghaziabad and Gautam Budha Nagar.",
-         ["car", "taxi"], ["diesel"], OLD, HVD, [PWD], needs_review=True),
-    rule("S3-VEH-03", 24, "Stage III, 5", "check_exemptions",
+         ["car", "taxi"], ["diesel"], OLD, HVD, [PWD]),
+    rule("S3-VEH-03", 24, "Stage III, 5", "not_allowed",
          "GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and "
          "below standard Medium Goods Vehicles (MGVs), in Delhi.", ["goods"], ["diesel"], OLD, ["Delhi"],
-         needs_review=True,
+         requires={"goods_class": ["MGV"], "registered_in": ["delhi"]},
          cond=("Applies to Delhi-registered Medium Goods Vehicles (MGVs).",
                "दिल्ली में पंजीकृत मध्यम मालवाहक वाहनों (MGV) पर लागू।")),
-    rule("S3-VEH-04", 24, "Stage III, 6", "check_exemptions",
+    rule("S3-VEH-04", 24, "Stage III, 6", "not_allowed",
          "GNCTD to not permit diesel operated BS-IV and below standard MGVs, registered outside Delhi, "
-         "to enter Delhi.", ["goods"], ["diesel"], OLD, needs_review=True,
+         "to enter Delhi.", ["goods"], ["diesel"], OLD, ["Delhi"],
+         requires={"goods_class": ["MGV"], "registered_in": ["outside"]},
          cond=("Applies to MGVs registered outside Delhi that enter Delhi.",
                "दिल्ली के बाहर पंजीकृत MGV के दिल्ली में प्रवेश पर लागू।")),
-    rule("S3-VEH-05", 25, "Stage III, 7", "check_exemptions",
+    rule("S3-VEH-05", 25, "Stage III, 7", "not_allowed",
          "GNCTD to not permit diesel operated BS-IV and below standard Light Goods Vehicles (LGVs), "
-         "registered outside Delhi, to enter Delhi.", ["goods"], ["diesel"], OLD, needs_review=True,
+         "registered outside Delhi, to enter Delhi.", ["goods"], ["diesel"], OLD, ["Delhi"],
+         requires={"goods_class": ["LGV"], "registered_in": ["outside"]},
          cond=("Applies to LGVs registered outside Delhi that enter Delhi.",
                "दिल्ली के बाहर पंजीकृत LGV के दिल्ली में प्रवेश पर लागू।")),
     rule("S3-VEH-06", 23, "Stage III, 1(i)", "advisory",
          "Movement of vehicles carrying construction materials or C&D waste on unpaved roads.", ["goods"],
-         needs_review=True,
          cond=("Carrying construction material or debris on unpaved roads is restricted.",
                "कच्ची सड़कों पर निर्माण सामग्री या मलबा ढोना प्रतिबंधित है।")),
     *diesel_and_petrol_trucks(
         "S4-VEH-01", 27, "Stage IV, 1",
         "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi. " + CLEAN_TRUCKS),
-    rule("S4-VEH-02", 27, "Stage IV, 2", "check_exemptions",
+    rule("S4-VEH-02", 27, "Stage IV, 2", "not_allowed",
          "Enforce strict ban on plying of Delhi - registered diesel operated BS-IV and below standard "
-         "HGVs in Delhi.", ["goods"], ["diesel"], OLD, ["Delhi"], [CLEAN_TRUCKS], needs_review=True,
+         "HGVs in Delhi.", ["goods"], ["diesel"], OLD, ["Delhi"], [CLEAN_TRUCKS],
+         requires={"goods_class": ["HGV"], "registered_in": ["delhi"]},
          cond=("Applies to Delhi-registered Heavy Goods Vehicles (HGVs).",
                "दिल्ली में पंजीकृत भारी मालवाहक वाहनों (HGV) पर लागू।")),
     rule("S4-VEH-03", 28, "Stage IV, 5", "advisory",
          "State Governments may consider additional emergency measures like closure of colleges/ "
          "educational institutions and closure of non-emergency commercial activities, permitting "
          "running of vehicles on odd-even basis of registration numbers etc.", ALL_TYPES,
-         needs_review=True,
          cond=("The state government may introduce odd-even; check for a separate order.",
                "राज्य सरकार ऑड-ईवन लागू कर सकती है; अलग आदेश देखें।")),
 ]

@@ -87,7 +87,12 @@ Response:
 ### POST /vehicle-check
 Request: `{ "vehicle_type": "car|two_wheeler|goods|bus|taxi", "fuel": "petrol|diesel|cng|electric",
  "bs_norm": "BS-III|BS-IV|BS-VI", "district": "Delhi|Gurugram|Faridabad|Ghaziabad|Gautam Budh Nagar|Sonipat|other",
- "essential_goods": false }`
+ "essential_goods": false,
+ "goods_class": "LGV|MGV|HGV", "registered_in": "delhi|outside", "interstate_bus": false }`
+`goods_class`, `registered_in` and `interstate_bus` are optional (omit or null = unknown). They make the
+truck and bus rules definite; when one is needed but missing, the verdict is `check_exemptions` and the
+explanation names the field. `essential_goods` never changes the verdict (the revised schedule has no such
+exemption); when true, the explanation adds that note.
 Response: `{ "verdict": "allowed|not_allowed|check_exemptions", "stage": 3, "rule_id": "S3-..",
  "explanation": "...", "explanation_hi": "...", "citation": { ... } }`
 ### POST /feedback

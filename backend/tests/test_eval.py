@@ -11,6 +11,7 @@ def test_vehicle_from_question():
     assert (body["fuel"], body["bs_norm"], body["district"], stage) == ("petrol", "BS-III", "Gurugram", 3)
     body, stage = vehicle_from("Diesel truck entering Delhi from outside — Stage IV?")
     assert (body["vehicle_type"], body["district"], stage) == ("goods", "Delhi", 4)
+    assert (body["goods_class"], body["registered_in"]) == ("HGV", "outside")
 
 
 def test_scoring():

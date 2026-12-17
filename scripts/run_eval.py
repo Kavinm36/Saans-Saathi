@@ -36,6 +36,12 @@ def vehicle_from(question: str) -> tuple[dict, int | None]:
         "district": next((name for word, name in DISTRICTS.items() if word in q), "Delhi"),
         "essential_goods": "essential goods" in q,
     }
+    if body["vehicle_type"] == "goods" and "truck" in q:
+        body["goods_class"] = "HGV"  # the schedule: "trucks i.e. Heavy Goods Vehicles (HGVs)"
+    if "from outside" in q:
+        body["registered_in"] = "outside"
+    if re.search(r"inter-?(city|state)", q):
+        body["interstate_bus"] = True
     return body, STAGES[stage.group(1)] if stage else None
 
 

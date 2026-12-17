@@ -12,6 +12,7 @@ def main() -> None:
              "|---|---|---|---|---|---|---|"]
     for r in rules:
         applies = " · ".join("/".join(v) for v in r["applies_to"].values())
+        applies += "".join(f" · {k}={'/'.join(map(str, v))}" for k, v in r["requires"].items())
         lines.append(f"| {r['rule_id']} | {r['stage']} | {applies} | {r['effect']} | "
                      f"{'; '.join(r['exemptions']) or '-'} | {r['source']['page']} | "
                      f"{'YES' if r['needs_review'] else 'no'} |")
@@ -19,7 +20,7 @@ def main() -> None:
     table = "\n".join(lines)
     doc = ("# Vehicle rules: hand-verify against the PDF\n\n"
            "Source: `data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf` (PDF page numbers).\n"
-           "`advisory` rules never change a verdict. applies_to = types · fuels · BS norms · districts.\n\n"
+           "`advisory` rules never change a verdict. applies_to = types · fuels · BS norms · districts · then any optional field the rule requires.\n\n"
            f"{table}\n\n{total}\n")
     (ROOT / "docs/RULES_REVIEW.md").write_text(doc, encoding="utf-8", newline="\n")
     sys.stdout.reconfigure(encoding="utf-8")

@@ -8,7 +8,7 @@ from botocore.config import Config
 
 from common.ddb import table
 from common.http import read_body, respond
-from vehicle.engine import CHOICES, DATA, HERE, decide
+from vehicle.engine import CHOICES, DATA, HERE, OPTIONAL, decide
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
@@ -19,6 +19,12 @@ VERDICT_EN = {
     "not_allowed": "Not allowed under Stage {stage}.",
     "check_exemptions": "Check before driving: a Stage {stage} restriction may apply.",
 }
+ASK_EN = {"goods_class": "goods_class (LGV, MGV or HGV)", "registered_in": "registered_in (delhi or outside)",
+          "interstate_bus": "interstate_bus (true if it is an inter-city/inter-state bus)"}
+ASK_HI = {"goods_class": "वाहन श्रेणी (LGV, MGV या HGV)", "registered_in": "पंजीकरण (दिल्ली या बाहर)",
+          "interstate_bus": "क्या यह अंतर-शहर/अंतर-राज्य बस है"}
+NO_ESSENTIAL_EN = "No essential-goods exemption in the revised GRAP schedule (29.09.2026)."
+NO_ESSENTIAL_HI = "संशोधित GRAP अनुसूची (29.09.2026) में आवश्यक सामान के लिए कोई छूट नहीं है।"
 VERDICT_HI = {
     "allowed": "अनुमति है: चरण {stage} तक कोई नियम इस वाहन पर रोक नहीं लगाता।",
     "not_allowed": "चरण {stage} के तहत अनुमति नहीं है।",
@@ -60,10 +66,13 @@ def pdf_url(filename: str) -> str:
         return ""
 
 
-def explain(verdict: str, stage: int, rules: list[dict[str, Any]]) -> tuple[str, str]:
+def explain(verdict: str, stage: int, rules: list[dict[str, Any]], missing: list[str]) -> tuple[str, str]:
     """Verdict sentence from the engine, then conditions; the LLM only restates the clause."""
     english = [VERDICT_EN[verdict].format(stage=stage)]
     hindi = [VERDICT_HI[verdict].format(stage=stage)]
+    if missing:
+        english.append("To decide, tell us " + " and ".join(ASK_EN[f] for f in missing) + ".")
+        hindi.append("तय करने के लिए बताएँ: " + " और ".join(ASK_HI[f] for f in missing) + "।")
     if verdict == "not_allowed":
         english.append(reword(rules[0]["text_en"], "English"))
         hindi.append(reword(rules[0]["text_en"], "Hindi"))
@@ -83,19 +92,24 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     if body is None:
         return respond({"error": "invalid JSON body"}, 400)
     bad = [name for name, allowed in CHOICES.items() if body.get(name) not in allowed]
-    if bad or not isinstance(body.get("essential_goods", False), bool):
-        return respond({"error": f"invalid or missing: {', '.join(bad or ['essential_goods'])}"}, 400)
+    # type check too: 1 == True in Python, but interstate_bus must be a JSON boolean
+    bad += [name for name, allowed in OPTIONAL.items() if body.get(name) is not None
+            and (body[name] not in allowed or type(body[name]) is not type(allowed[0]))]
+    if not isinstance(body.get("essential_goods", False), bool):
+        bad.append("essential_goods")
+    if bad:
+        return respond({"error": f"invalid or missing: {', '.join(bad)}"}, 400)
 
     stage = current_stage()
-    verdict, rules = decide(body, stage)
-    explanation, explanation_hi = explain(verdict, stage, rules)
-    if body.get("essential_goods") and verdict != "allowed":
-        explanation += " The schedule gives no exemption for carrying essential goods."
-        explanation_hi += " आवश्यक सामान ले जाने पर अनुसूची में कोई छूट नहीं है।"
+    verdict, rules, missing = decide(body, stage)
+    explanation, explanation_hi = explain(verdict, stage, rules, missing)
+    if body.get("essential_goods"):
+        explanation += " " + NO_ESSENTIAL_EN
+        explanation_hi += " " + NO_ESSENTIAL_HI
     order = DATA["order"]
     top = rules[0] if rules else None  # none only when no stage is invoked
     log.info(json.dumps({"vehicle": body, "stage": stage, "verdict": verdict,
-                         "rules": [r["rule_id"] for r in rules]}, ensure_ascii=False))
+                         "rules": [r["rule_id"] for r in rules], "missing": missing}, ensure_ascii=False))
     return respond({
         "verdict": verdict,
         "stage": stage,

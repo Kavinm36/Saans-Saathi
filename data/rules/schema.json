@@ -9,7 +9,7 @@
     "rules": {"type": "array", "minItems": 1, "items": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["rule_id", "stage", "category", "applies_to", "effect", "exemptions", "text_en",
+      "required": ["rule_id", "stage", "category", "applies_to", "requires", "effect", "exemptions", "text_en",
                    "condition_en", "condition_hi", "source", "needs_review"],
       "properties": {
         "rule_id": {"type": "string", "pattern": "^S[1-4]-VEH-[0-9]{2}[A-Z]?$"},
@@ -26,7 +26,16 @@
             "districts": {"type": "array", "minItems": 1, "items": {"enum": ["Delhi", "Gurugram", "Faridabad", "Ghaziabad", "Gautam Budh Nagar", "Sonipat", "other"]}}
           }
         },
-        "effect": {"enum": ["not_allowed", "check_exemptions", "advisory"]},
+        "requires": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "goods_class": {"type": "array", "minItems": 1, "items": {"enum": ["LGV", "MGV", "HGV"]}},
+            "registered_in": {"type": "array", "minItems": 1, "items": {"enum": ["delhi", "outside"]}},
+            "interstate_bus": {"type": "array", "minItems": 1, "items": {"type": "boolean"}}
+          }
+        },
+        "effect": {"enum": ["not_allowed", "advisory"]},
         "exemptions": {"type": "array", "items": {"type": "string"}},
         "text_en": {"type": "string", "minLength": 10},
         "condition_en": {"type": "string"},
