@@ -1,28 +1,18 @@
-# Task plan: G0 + G1
+# Task plan: backend deploy (ap-southeast-2)
 ## Next Step
-User runs aws login, then approves sam deploy. After deploy: curl tests, Textract, check_corpus.
+Put the real data.gov.in key in SSM /saans/datagov_key (current value is a 3-char placeholder), then build G4
+(aqi_ingest + /status still G0 stubs). Then G6 fix loop on eval 15/40.
 
-### Phase 1: G0 backend scaffold
-**Status:** in_progress
-- [x] template.yaml, handlers, common helpers
-- [x] sam validate --lint, sam build, pytest
-- [ ] sam deploy + curl tests (needs AWS credentials and user approval)
+### Done (2026-12-18)
+- [x] Region ap-southeast-2 (account SCP denies other regions)
+- [x] G0 deployed, /status 200, CORS preflight OK
+- [x] grap_state seeded (scripts/seed_state.py), corpus in S3
+- [x] KB on S3 Vectors in template.yaml; ingestion 7/7/0; IDs in Lambda env + SSM /saans/kb_id, /saans/data_source_id
+- [x] G2 /ask deployed, scripts/g2_accept.py 5/5, p95 2.8 s
 
-### Phase 2: G1 corpus pipeline
-**Status:** in_progress
-- [x] PDFs in data/raw, sources.csv
-- [x] scripts/preprocess_pdfs.py, scripts/upload_corpus.py
-- [ ] Textract + acceptance tests (needs AWS credentials)
-
-### Phase 3: G3 rules engine
-**Status:** complete
-- [x] grap_rules.json + schema.json
-- [x] vehicle handler + tests
-- [x] docs/RULES_REVIEW.md, commit, push
-
-### Phase 4: G1-OCR local OCR fallback
-**Status:** complete
-
-### Phase 5: G5-prep eval runner
-**Status:** complete
-G1-OCR: complete except precautionary-measures (stage empty in sources.csv; Codex to fill).
+### Open
+- [ ] Retrieval test 4/5 (q25 misses the revocation order in raw top 3; /ask adds an in-force-order search)
+- [ ] G4 AQI: BLOCKED on key; code not written
+- [ ] G6: eval 15/40 (eval/results_20261218_011853.md). Main causes: annexure duplicates Direction 104
+      and gets cited instead; answers paraphrase instead of quoting must_include phrases
+- [ ] /feedback still a stub
