@@ -102,6 +102,17 @@ Resources:
       AttributeDefinitions: [{AttributeName: answer_id, AttributeType: S}]
       KeySchema: [{AttributeName: answer_id, KeyType: HASH}]
 
+  CorpusBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
 Outputs:
+  CorpusBucketName:
+    Value: !Ref CorpusBucket
   ApiUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com"
