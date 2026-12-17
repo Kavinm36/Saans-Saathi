@@ -28,7 +28,7 @@ asking about school, plus a contractor asking about construction.
 8. No secrets in the repo. Use env vars / SSM Parameter Store. `.env` is gitignored.
 9. Keep it simple: one feature that works beats five that almost do. Feature freeze Dec 18, 12:00 IST.
 
-## AWS stack (region: us-east-1 unless we confirm everything works in ap-south-1)
+## AWS stack (region: ap-southeast-2, the account home region; an SCP denies regional services in every other region)
 - Amplify Hosting: React (Vite) frontend, connected to the GitHub repo
 - API Gateway (HTTP API) + AWS Lambda (Python 3.12), deployed with AWS SAM (backend/template.yaml)
 - Amazon Bedrock: Knowledge Base with S3 Vectors as the vector store;

@@ -71,7 +71,7 @@ Open http://localhost:5173. For the 390px Chrome checks, run `npm run build`, `n
 ## Deploy
 
 1. Follow the [Amplify guide](frontend/AMPLIFY.md) with app root `frontend` and `VITE_MOCK=true` for the demo.
-2. For live integration, build and deploy [the SAM stack](backend/template.yaml) from `backend/` using `sam build` and `sam deploy --guided` in `us-east-1`. Set `AmplifyDomain` to the exact hosting origin for CORS.
+2. For live integration, build and deploy [the SAM stack](backend/template.yaml) from `backend/` using `sam build` and `sam deploy --guided` in `ap-southeast-2`. Set `AmplifyDomain` to the exact hosting origin for CORS.
 3. Before switching to live mode, verify the [source register](docs/SOURCES.md), seed the active order, configure ingestion and Bedrock, and verify the rules and citations. Set `VITE_API_URL` to the deployed API base URL and `VITE_MOCK=false`. Rebuild and test the browser against the API.
 
 ## Evaluation

@@ -10,7 +10,7 @@ Parameters:
 
   AnswerModelId:
     Type: String
-    Default: us.amazon.nova-lite-v1:0
+    Default: amazon.nova-lite-v1:0
 
 Conditions:
   HasAmplifyDomain: !Not [!Equals [!Ref AmplifyDomain, ""]]

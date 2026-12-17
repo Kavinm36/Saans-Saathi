@@ -18,7 +18,7 @@ aqi_ingest), DynamoDB tables grap_state, aqi_readings, feedback (on-demand billi
 Scheduler rule running aqi_ingest hourly, CORS for http://localhost:5173 and an AmplifyDomain parameter,
 30s timeout, 512MB. Add src/common with ddb and bedrock helpers. Each handler returns a hard-coded
 response matching the API contract in CLAUDE.md so the frontend can start today.
-Add backend/README.md with exact commands: sam build, sam deploy --guided (region us-east-1),
+Add backend/README.md with exact commands: sam build, sam deploy --guided (region ap-southeast-2),
 how to get the API URL. Do not add anything not in CLAUDE.md. Show me the file tree when done.
 ```
 

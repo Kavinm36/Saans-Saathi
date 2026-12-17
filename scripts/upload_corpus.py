@@ -10,10 +10,11 @@ from pathlib import Path
 import boto3
 
 DATA = Path(__file__).resolve().parents[1] / "data"
+REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
 
 
 def upload(bucket: str) -> int:
-    s3 = boto3.client("s3")
+    s3 = boto3.client("s3", region_name=REGION)
     count = 0
     for prefix, pattern in (("raw", "*.pdf"), ("clean", "*.txt"), ("clean", "*.metadata.json")):
         for path in sorted((DATA / prefix).glob(pattern)):
@@ -24,7 +25,7 @@ def upload(bucket: str) -> int:
 
 
 def ingest(kb_id: str, source_id: str) -> int:
-    agent = boto3.client("bedrock-agent")
+    agent = boto3.client("bedrock-agent", region_name=REGION)
     ids = {"knowledgeBaseId": kb_id, "dataSourceId": source_id}
     job = agent.start_ingestion_job(**ids)["ingestionJob"]
     while job["status"] in ("STARTING", "IN_PROGRESS"):

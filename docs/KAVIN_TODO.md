@@ -42,7 +42,7 @@ Questions about "today" (1, 11, 25): the answer is Stage II as of 17.12.2026. Re
 
 ## C. At 10 PM: AWS login (after Guru creates your IAM user `kavin-dev`)
 1. Open the sign-in link Guru sends → user `kavin-dev` → temporary password → set a new password.
-2. In PowerShell: `aws login` → region `us-east-1` → sign in as kavin-dev in the browser.
+2. In PowerShell: `aws login` → region `ap-southeast-2` → sign in as kavin-dev in the browser.
 3. Check: `aws sts get-caller-identity` must end with `user/kavin-dev`.
 4. Tell Codex: "AWS login is done. Do K3: deploy the frontend to Amplify in mock mode, test the live URL at 390px and share the link."
 

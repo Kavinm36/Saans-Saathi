@@ -3,9 +3,9 @@
 Run from `backend/`. Needs Python 3.12, AWS CLI v2, SAM CLI and AWS credentials.
 
 ```sh
-sam validate --lint --region us-east-1
+sam validate --lint --region ap-southeast-2
 sam build
-sam deploy --guided --stack-name saans-saathi --region us-east-1
+sam deploy --guided --stack-name saans-saathi --region ap-southeast-2
 ```
 
 After the first deploy: `sam build && sam deploy`.
@@ -14,7 +14,7 @@ To allow the Amplify site: `sam deploy --parameter-overrides AmplifyDomain=https
 Get the API URL:
 
 ```sh
-aws cloudformation describe-stacks --stack-name saans-saathi --region us-east-1 --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text
+aws cloudformation describe-stacks --stack-name saans-saathi --region ap-southeast-2 --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text
 ```
 
 Tests (from the repo root):

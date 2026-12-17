@@ -2,7 +2,7 @@
 
 ## Deploy the mock from GitHub
 
-1. Open [Amplify in us-east-1](https://us-east-1.console.aws.amazon.com/amplify/home?region=us-east-1). Choose **Create new app** and **GitHub**. Authorize the Amplify GitHub app for Kavinm36/Saans-Saathi.
+1. Open [Amplify in ap-southeast-2](https://ap-southeast-2.console.aws.amazon.com/amplify/home?region=ap-southeast-2). Choose **Create new app** and **GitHub**. Authorize the Amplify GitHub app for Kavinm36/Saans-Saathi.
 2. Select **Kavinm36/Saans-Saathi** and branch **main**. Select **My app is a monorepo** and enter `frontend` as the app root. Choose **Next**.
 3. Name the app **saans-saathi**. Under build settings choose **Edit YAML** and paste [amplify.yml](./amplify.yml). Save it in the console because the repository has no root-level build spec. The output folder is `dist` relative to the app root.
 4. Under **Advanced settings** add `VITE_MOCK=true`. Confirm `AMPLIFY_MONOREPO_APP_ROOT=frontend`. Leave `VITE_API_URL` unset. Choose **Next**, review and choose **Save and deploy**.

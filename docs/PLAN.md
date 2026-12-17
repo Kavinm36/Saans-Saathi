@@ -49,7 +49,7 @@ Out of scope: WhatsApp, logins, auto-scraping new orders (admin adds them — ho
 
 ## AWS checklist
 - One AWS account (Guru's). Create an IAM user for Kavin (console access). Do NOT join AWS Organizations (kills free credits).
-- Budget alert $10 · region us-east-1 · enable Bedrock models: Amazon Nova Lite, Nova Pro, Titan Text Embeddings V2
+- Budget alert $10 · region ap-southeast-2 · enable Bedrock models: Amazon Nova Lite, Nova Pro, Titan Text Embeddings V2
 - Never create OpenSearch Serverless. Delete resources after judging.
 
 ## Risks → fixes
