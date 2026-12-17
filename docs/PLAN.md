@@ -62,3 +62,14 @@ Out of scope: WhatsApp, logins, auto-scraping new orders (admin adds them — ho
 | Model answers from memory | Strict prompt + DECLINE + Guardrails grounding |
 | Claude limits hit | Switch that task to ChatGPT |
 | Video rushed | Record Day 3, not Day 4 |
+
+## Two-PC split (same Claude account on both → shared usage limits)
+| | PC1 — Kavin | PC2 — Guru |
+|---|---|---|
+| Owns folders | frontend/, docs/ (sources), README.md, eval answers | backend/, scripts/, data/, eval/ code, CLAUDE.md |
+| Main AI | Codex (ChatGPT Plus) — saves the shared Claude limit | Claude in VS Code (Claude Code) |
+| Claude use | light: reviews, unslop polish (K5) | heavy: G0–G6 |
+| planning-with-files | PLAN_ID=frontend | PLAN_ID=backend |
+| AWS | IAM user kavin-dev, `aws login` | IAM user guru-admin, `aws login`, runs all `sam deploy` |
+Git: everyone on main, `git pull --rebase` before every push, commit small, never edit the other person's folders.
+Handoffs: Guru → Kavin: API URL after each deploy (put in frontend/.env.local, never commit). Kavin → Guru: new order PDFs in docs/ + sources.csv rows.
