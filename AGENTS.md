@@ -165,3 +165,6 @@ Response: `{ "verdict": "allowed|not_allowed|check_exemptions", "stage": 3, "rul
 
 ## Project skills (.agents/skills)
 - planning-with-files for multi-step tasks; unslop for UI polish (K5); prompt-master only when asked to write prompts.
+- ponytail: use on any coding task. Smallest change that fully solves it.
+  Companions: ponytail-review (review a change), ponytail-audit (review the whole repo),
+  ponytail-debt (list `shortcut:` comments), ponytail-task-to-pr, ponytail-help, ponytail-gain.
