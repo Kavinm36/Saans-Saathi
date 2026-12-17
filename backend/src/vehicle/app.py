@@ -70,6 +70,9 @@ def explain(verdict: str, stage: int, rules: list[dict[str, Any]]) -> tuple[str,
         if rules[0]["exemptions"]:
             english.append("Exemption: " + " ".join(rules[0]["exemptions"]))
             hindi.append("छूट केवल दिव्यांग व्यक्तियों के निजी उपयोग के अनुकूलित वाहनों के लिए है।")
+    if verdict != "allowed":  # exact clause, so the user never depends on a rewording
+        english.append(f'Rule text: “{rules[0]["text_en"]}”')
+        hindi.append(f'नियम का मूल पाठ (अंग्रेज़ी): “{rules[0]["text_en"]}”')
     english += dict.fromkeys(r["condition_en"] for r in rules if r["condition_en"])
     hindi += dict.fromkeys(r["condition_hi"] for r in rules if r["condition_hi"])
     return " ".join(filter(None, english)), " ".join(filter(None, hindi))

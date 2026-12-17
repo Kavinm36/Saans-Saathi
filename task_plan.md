@@ -24,4 +24,4 @@ User runs aws login, then approves sam deploy. After deploy: curl tests, Textrac
 **Status:** pending
 
 ### Phase 5: G5-prep eval runner
-**Status:** pending
+**Status:** complete
