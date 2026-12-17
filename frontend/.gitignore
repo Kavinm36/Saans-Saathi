@@ -1,2 +1,5 @@
 .planning/
 *.local
+.screenshots/
+.npm/
+saans-saathi-mock.zip

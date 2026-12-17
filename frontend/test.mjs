@@ -2,7 +2,10 @@
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
-const server = await preview({ preview: { host: "127.0.0.1", port: 4173 } });
+const url = process.env.AMPLIFY_URL;
+const server = url
+  ? null
+  : await preview({ preview: { host: "127.0.0.1", port: 4173 } });
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "chrome",
 });
@@ -17,7 +20,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(url || server.resolvedUrls.local[0]);
   const click = (text) => page.getByText(text, { exact: true }).click();
   const visible = async (selector) => {
     const node = page.locator(selector).last();
@@ -31,7 +34,7 @@ try {
   await page.getByText("GRAP Stage II").waitFor();
   await page.evaluate(() => document.fonts.ready);
   const shot = (name) =>
-    page.screenshot({ path: "dist/" + name + ".png", fullPage: true });
+    page.screenshot({ path: ".screenshots/" + name + ".png", fullPage: true });
 
   await shot("home");
   for (const [i, mode] of ["rules", "rag", "rag", "rag"].entries()) {
@@ -110,5 +113,5 @@ try {
   );
 } finally {
   await browser.close();
-  await server.close();
+  await server?.close();
 }
