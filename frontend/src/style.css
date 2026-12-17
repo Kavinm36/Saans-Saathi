@@ -1,0 +1,136 @@
+@import "tailwindcss";
+body {
+  font-family: "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
+  background: #f6f8f8;
+  color: #162f35;
+  font-variant-numeric: tabular-nums;
+}
+button,
+a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 500;
+  cursor: pointer;
+}
+button {
+  min-width: 44px;
+  border-radius: 12px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button:hover:not(:disabled, [aria-pressed=true]) {
+  background: #e4eded;
+}
+svg:not([viewBox="0 0 160 112"]) {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+}
+svg.logo {
+  width: 36px;
+  height: 36px;
+  color: #00675e;
+}
+header button[aria-pressed="true"],
+.primary,
+.primary:hover:not(:disabled) {
+  background: #075e55;
+  color: white;
+}
+a {
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.banner {
+  border-radius: 20px;
+  overflow: hidden;
+}
+.stage1 {
+  background: #ffe990;
+}
+.stage2 {
+  background: #ffb36b;
+  color: #482707;
+}
+.stage3 {
+  background: #ff9b94;
+  color: #4c1313;
+}
+.stage4 {
+  background: #771532;
+  color: white;
+}
+.stage4 > div:last-child {
+  background: #541128;
+}
+nav {
+  border-bottom: 1px solid #d3dfde;
+}
+nav button {
+  border-radius: 0;
+  min-height: 52px;
+  border-bottom: 3px solid transparent;
+}
+nav button[aria-pressed="true"] {
+  border-color: #00675e;
+  color: #00675e;
+  font-weight: 600;
+}
+article {
+  border: 1px solid #dce5e5;
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.badge {
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+.rag {
+  color: #174d94;
+  background: #eaf3ff;
+}
+.rules,
+.allowed {
+  color: #09563e;
+  background: #e0f5ea;
+}
+.declined,
+footer {
+  color: #506068;
+}
+.declined {
+  background: #edf0f1;
+}
+.not_allowed {
+  color: #941c29;
+  background: #ffecee;
+}
+.check_exemptions {
+  color: #714613;
+  background: #fff0cb;
+}
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+strong {
+  font-weight: 600;
+}
+.source {
+  margin-top: 8px;
+}
+:focus-visible {
+  outline: 3px solid #2676c7;
+  outline-offset: 2px;
+}
+
