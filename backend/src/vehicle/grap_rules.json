@@ -8,6 +8,7 @@
   },
   "general": {
     "page": 4,
+    "vehicle_page": 24,
     "text_en": "The measures prescribed under the respective stages of GRAP shall be applicable as and when the respective stage is invoked through appropriate orders."
   },
   "rules": [

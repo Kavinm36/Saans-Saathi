@@ -23,6 +23,13 @@ ASK_EN = {"goods_class": "goods_class (LGV, MGV or HGV)", "registered_in": "regi
           "interstate_bus": "interstate_bus (true if it is an inter-city/inter-state bus)"}
 ASK_HI = {"goods_class": "वाहन श्रेणी (LGV, MGV या HGV)", "registered_in": "पंजीकरण (दिल्ली या बाहर)",
           "interstate_bus": "क्या यह अंतर-शहर/अंतर-राज्य बस है"}
+NEVER_EN = "No GRAP restriction applies to this vehicle at any stage (revised schedule, 29.09.2026)."
+NEVER_HI = "संशोधित अनुसूची (29.09.2026) के तहत किसी भी चरण में इस वाहन पर GRAP की कोई पाबंदी नहीं है।"
+EXEMPTION_HI = {  # keyed by the exemption's first words in grap_rules.json
+    "Persons with Disabilities": "छूट: दिव्यांग व्यक्तियों के लिए विशेष रूप से अनुकूलित और केवल उनके निजी "
+                                 "उपयोग वाले BS-III पेट्रोल / BS-IV डीज़ल वाहन चल सकते हैं।",
+    "All LNG/ CNG": "छूट: LNG / CNG / इलेक्ट्रिक / BS-VI डीज़ल ट्रक दिल्ली में प्रवेश कर सकते हैं।",
+}
 NO_ESSENTIAL_EN = "No essential-goods exemption in the revised GRAP schedule (29.09.2026)."
 NO_ESSENTIAL_HI = "संशोधित GRAP अनुसूची (29.09.2026) में आवश्यक सामान के लिए कोई छूट नहीं है।"
 VERDICT_HI = {
@@ -66,22 +73,38 @@ def pdf_url(filename: str) -> str:
         return ""
 
 
-def explain(verdict: str, stage: int, rules: list[dict[str, Any]], missing: list[str]) -> tuple[str, str]:
-    """Verdict sentence from the engine, then conditions; the LLM only restates the clause."""
-    english = [VERDICT_EN[verdict].format(stage=stage)]
-    hindi = [VERDICT_HI[verdict].format(stage=stage)]
+def clause(rule: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """LLM rewording (may be empty), exemption, then the exact clause so nobody depends on the rewording."""
+    text = rule["text_en"]
+    english, hindi = [reword(text, "English")], [reword(text, "Hindi")]
+    for exemption in rule["exemptions"]:
+        english.append("Exemption: " + exemption)
+        hindi.append(next(v for k, v in EXEMPTION_HI.items() if exemption.startswith(k)))
+    english.append(f"Rule text: “{text}”")
+    hindi.append(f"नियम का मूल पाठ (अंग्रेज़ी): “{text}”")
+    return english, hindi
+
+
+def explain(verdict: str, stage: int, rules: list[dict[str, Any]], missing: list[str],
+            later: tuple[int, dict[str, Any]] | None, never: bool) -> tuple[str, str]:
+    """Sentences fixed by the engine's verdicts; the LLM only restates clauses."""
+    if later:
+        english = [f"Allowed today (Stage {stage}). If Stage {later[0]} is invoked: “{later[1]['text_en']}”"]
+        hindi = [f"आज अनुमति है (चरण {stage})। यदि चरण {later[0]} लागू होता है: “{later[1]['text_en']}”"]
+    elif never:
+        english, hindi = [NEVER_EN], [NEVER_HI]
+    else:
+        english = [VERDICT_EN[verdict].format(stage=stage)]
+        hindi = [VERDICT_HI[verdict].format(stage=stage)]
     if missing:
         english.append("To decide, tell us " + " and ".join(ASK_EN[f] for f in missing) + ".")
         hindi.append("तय करने के लिए बताएँ: " + " और ".join(ASK_HI[f] for f in missing) + "।")
-    if verdict == "not_allowed":
-        english.append(reword(rules[0]["text_en"], "English"))
-        hindi.append(reword(rules[0]["text_en"], "Hindi"))
-        if rules[0]["exemptions"]:
-            english.append("Exemption: " + " ".join(rules[0]["exemptions"]))
-            hindi.append("छूट केवल दिव्यांग व्यक्तियों के निजी उपयोग के अनुकूलित वाहनों के लिए है।")
-    if verdict != "allowed":  # exact clause, so the user never depends on a rewording
-        english.append(f'Rule text: “{rules[0]["text_en"]}”')
-        hindi.append(f'नियम का मूल पाठ (अंग्रेज़ी): “{rules[0]["text_en"]}”')
+    if verdict != "allowed" or later:
+        more_en, more_hi = clause(later[1] if later else rules[0])
+        if later:  # the exact clause is already in the first sentence
+            more_en, more_hi = more_en[:-1], more_hi[:-1]
+        english += more_en
+        hindi += more_hi
     english += dict.fromkeys(r["condition_en"] for r in rules if r["condition_en"])
     hindi += dict.fromkeys(r["condition_hi"] for r in rules if r["condition_hi"])
     return " ".join(filter(None, english)), " ".join(filter(None, hindi))
@@ -102,30 +125,34 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
     stage = current_stage()
     verdict, rules, missing = decide(body, stage)
-    explanation, explanation_hi = explain(verdict, stage, rules, missing)
+    # what if the stage rises: same engine, every stage above today's
+    ahead = [(s, *decide(body, s)) for s in range(stage + 1, 5)]
+    later = next(((s, r[0]) for s, v, r, _ in ahead if v == "not_allowed"), None) if verdict == "allowed" else None
+    never = verdict == "allowed" and all(v == "allowed" for _, v, _, _ in ahead)
+    explanation, explanation_hi = explain(verdict, stage, rules, missing, later, never)
     if body.get("essential_goods"):
         explanation += " " + NO_ESSENTIAL_EN
         explanation_hi += " " + NO_ESSENTIAL_HI
     url = pdf_url(DATA["order"]["file"])
-    # what if the stage rises: same engine, every stage above today's
-    outlook = [{"stage": s, "verdict": v, **cite(r, url)}
-               for s in range(stage + 1, 5) for v, r, _ in [decide(body, s)]]
+    outlook = [{"stage": s, "verdict": v, **cite(r, url)} for s, v, r, _ in ahead]
+    cited = cite([later[1]], url) if later else cite([], url, DATA["general"]["vehicle_page"]) if never \
+        else cite(rules, url)
     log.info(json.dumps({"vehicle": body, "stage": stage, "verdict": verdict,
                          "rules": [r["rule_id"] for r in rules], "missing": missing,
                          "outlook": [o["verdict"] for o in outlook]}, ensure_ascii=False))
     return respond({
         "verdict": verdict,
         "stage": stage,
-        **cite(rules, url),
+        **cited,
         "explanation": explanation,
         "explanation_hi": explanation_hi,
         "outlook": outlook,
     })
 
 
-def cite(rules: list[dict[str, Any]], url: str) -> dict[str, Any]:
-    """rule_id + citation of the deciding rule (no rule: the schedule's general clause)."""
+def cite(rules: list[dict[str, Any]], url: str, page: int | None = None) -> dict[str, Any]:
+    """rule_id + citation of the deciding rule (no rule: the given page, else the general clause)."""
     order, top = DATA["order"], rules[0] if rules else None
     return {"rule_id": top["rule_id"] if top else "NONE",
             "citation": {"order_no": order["order_no"], "date": order["date"], "title": order["title"],
-                         "page": top["source"]["page"] if top else DATA["general"]["page"], "url": url}}
+                         "page": top["source"]["page"] if top else page or DATA["general"]["page"], "url": url}}

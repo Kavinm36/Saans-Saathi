@@ -133,7 +133,7 @@ DATA = {
     "schedule": "GRAP revised 29.09.2026 (Direction No. 104)",
     "order": {"order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)", "date": "2026-09-29",
               "title": "Revised Schedule of GRAP for NCR", "file": FILE},
-    "general": {"page": 4, "text_en": "The measures prescribed under the respective stages of GRAP shall "
+    "general": {"page": 4, "vehicle_page": 24, "text_en": "The measures prescribed under the respective stages of GRAP shall "
                 "be applicable as and when the respective stage is invoked through appropriate orders."},
     "rules": RULES,
 }

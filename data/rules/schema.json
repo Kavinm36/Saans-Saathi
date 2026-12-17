@@ -5,7 +5,7 @@
   "properties": {
     "schedule": {"type": "string"},
     "order": {"type": "object", "required": ["order_no", "date", "title", "file"]},
-    "general": {"type": "object", "required": ["page", "text_en"]},
+    "general": {"type": "object", "required": ["page", "vehicle_page", "text_en"]},
     "rules": {"type": "array", "minItems": 1, "items": {
       "type": "object",
       "additionalProperties": false,

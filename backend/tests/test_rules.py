@@ -243,3 +243,44 @@ def test_outlook_covers_every_higher_stage(stage, monkeypatch):
     for o in data["outlook"]:
         assert set(o) == {"stage", "verdict", "rule_id", "citation"}
         assert o["verdict"] == app.decide(vehicle(), o["stage"])[0]
+
+
+def test_allowed_today_quotes_higher_stage_clause(monkeypatch):
+    data = call(vehicle(), 2, monkeypatch, llm_text="This vehicle is fully allowed.")[1]
+    assert data["verdict"] == "allowed"
+    clause = next(r for r in RULES if r["rule_id"] == "S3-VEH-02")["text_en"]
+    assert data["explanation"].startswith(f"Allowed today (Stage 2). If Stage 3 is invoked: “{clause}”")
+    assert data["explanation_hi"].startswith(f"आज अनुमति है (चरण 2)। यदि चरण 3 लागू होता है: “{clause}”")
+    assert (data["rule_id"], data["citation"]["page"]) == ("S3-VEH-02", 24)
+
+
+def test_allowed_today_truck_quotes_stage_4(monkeypatch):
+    truck = GOODS | {"goods_class": "HGV", "registered_in": "outside"}
+    data = call(truck, 2, monkeypatch)[1]
+    assert data["explanation"].startswith("Allowed today (Stage 2). If Stage 4 is invoked: “Stop entry of trucks")
+    assert "LNG / CNG / इलेक्ट्रिक / BS-VI" in data["explanation_hi"]
+    assert (data["rule_id"], data["citation"]["page"]) == ("S4-VEH-01A", 27)
+
+
+@pytest.mark.parametrize("body,stage", [(vehicle(bs_norm="BS-VI"), 1), (vehicle(fuel="electric"), 3),
+                                        (vehicle(district="other"), 4)])
+def test_allowed_at_every_stage(body, stage, monkeypatch):
+    data = call(body, stage, monkeypatch, llm_text="LLM: this vehicle is banned.")[1]
+    assert data["verdict"] == "allowed"
+    assert data["explanation"].startswith(
+        "No GRAP restriction applies to this vehicle at any stage (revised schedule, 29.09.2026).")
+    assert data["explanation_hi"].startswith("संशोधित अनुसूची (29.09.2026) के तहत किसी भी चरण में")
+    assert "LLM:" not in data["explanation"]
+    assert (data["rule_id"], data["citation"]["page"]) == ("NONE", 24)
+
+
+def test_allowed_with_only_unknowns_ahead_keeps_plain_sentence(monkeypatch):
+    data = call(GOODS, 2, monkeypatch)[1]  # goods_class unknown: stage 3+ only check_exemptions
+    assert data["verdict"] == "allowed"
+    assert data["explanation"].startswith("Allowed: no rule up to Stage 2")
+
+
+def test_hindi_exemption_matches_rule(monkeypatch):
+    car = call(vehicle(), 3, monkeypatch)[1]
+    truck = call(GOODS | {"goods_class": "HGV"}, 4, monkeypatch)[1]
+    assert "दिव्यांग" in car["explanation_hi"] and "दिव्यांग" not in truck["explanation_hi"]
