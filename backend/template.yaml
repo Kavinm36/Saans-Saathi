@@ -1,0 +1,107 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Saans Saathi backend
+
+Parameters:
+  AmplifyDomain:
+    Type: String
+    Default: ""
+    Description: Frontend origin for CORS, e.g. https://main.abc123.amplifyapp.com (no trailing slash)
+
+Conditions:
+  HasAmplifyDomain: !Not [!Equals [!Ref AmplifyDomain, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    CodeUri: src/
+    Timeout: 30
+    MemorySize: 512
+    LoggingConfig:
+      LogFormat: JSON
+    Environment:
+      Variables:
+        STATE_TABLE: !Ref GrapStateTable
+        AQI_TABLE: !Ref AqiReadingsTable
+        FEEDBACK_TABLE: !Ref FeedbackTable
+
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !If
+          - HasAmplifyDomain
+          - [!Ref AmplifyDomain, "http://localhost:5173"]
+          - ["http://localhost:5173"]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+
+  AskFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: ask.app.lambda_handler
+      Events:
+        Ask:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Method: POST, Path: /ask}
+        Feedback:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Method: POST, Path: /feedback}
+
+  VehicleFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: vehicle.app.lambda_handler
+      Events:
+        VehicleCheck:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Method: POST, Path: /vehicle-check}
+
+  StatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: status.app.lambda_handler
+      Events:
+        Status:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Method: GET, Path: /status}
+
+  AqiIngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: aqi_ingest.app.lambda_handler
+      Events:
+        Hourly:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(1 hour)
+
+  GrapStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+
+  AqiReadingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: city, AttributeType: S}
+        - {AttributeName: ts, AttributeType: S}
+      KeySchema:
+        - {AttributeName: city, KeyType: HASH}
+        - {AttributeName: ts, KeyType: RANGE}
+
+  FeedbackTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: answer_id, AttributeType: S}]
+      KeySchema: [{AttributeName: answer_id, KeyType: HASH}]
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com"
