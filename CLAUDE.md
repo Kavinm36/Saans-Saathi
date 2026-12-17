@@ -90,11 +90,14 @@ Request: `{ "vehicle_type": "car|two_wheeler|goods|bus|taxi", "fuel": "petrol|di
  "essential_goods": false,
  "goods_class": "LGV|MGV|HGV", "registered_in": "delhi|outside", "interstate_bus": false }`
 `goods_class`, `registered_in` and `interstate_bus` are optional (omit or null = unknown). They make the
-truck and bus rules definite; when one is needed but missing, the verdict is `check_exemptions` and the
-explanation names the field. `essential_goods` never changes the verdict (the revised schedule has no such
+truck and bus rules definite; when one is needed but missing, the verdict is `check_exemptions` and
+`missing_fields` lists it. `explanation` holds the verdict sentence, the quoted clause (plus its exemption and
+conditions); general advisory notes are only in `advisories`. `essential_goods` never changes the verdict (the revised schedule has no such
 exemption); when true, the explanation adds that note.
 Response: `{ "verdict": "allowed|not_allowed|check_exemptions", "stage": 3, "rule_id": "S3-..",
  "explanation": "...", "explanation_hi": "...", "citation": { ... },
+ "advisories": [ { "text_en": "...", "text_hi": "...", "rule_id": "S1-..", "page": 14 } ],
+ "missing_fields": [ "goods_class" | "registered_in" | "interstate_bus" ],
  "outlook": [ { "stage": 4, "verdict": "allowed|not_allowed|check_exemptions", "rule_id": "S4-..", "citation": { ... } } ] }`
 `outlook` = what the same rules engine says at every stage above the current one (empty at Stage IV).
 ### POST /feedback

@@ -38,6 +38,7 @@ import {
   type Result,
   type Vehicle,
   type Outlook,
+  type Field,
 } from "./api";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-devanagari";
@@ -352,7 +353,8 @@ function Verdict({
   }[r.verdict];
 
   const c = r.citation;
-  const { head, quote, tail, advisories } = layout(r, hi);
+  const { head, quote, tail } = layout(r, hi);
+  const advisories = r.advisories.map((a) => (hi ? a.text_hi : a.text_en));
   const explanation = romanize(hi ? r.explanation_hi : r.explanation);
   const from = roman[Number(r.rule_id.match(/^S([1-4])/)?.[1])];
   async function share() {
@@ -439,25 +441,7 @@ const romanize = (text: string) =>
     /(Stage|चरण) ([1-4])(?!\d)/g,
     (_, word, n) => word + " " + roman[n],
   );
-// shortcut: advisory notes are recognised by the opening words of their condition text in
-// data/rules/grap_rules.json; update this list when those notes change
-const advisoryStarts = [
-  "Keep a valid PUC",
-  "Trucks not destined",
-  "Overaged diesel",
-  "Construction material and debris",
-  "Carrying construction material",
-  "Parking fees",
-  "The state government may introduce",
-  "वैध PUC",
-  "जिन ट्रकों",
-  "NGT/सुप्रीम",
-  "निर्माण सामग्री और मलबा",
-  "कच्ची सड़कों",
-  "पार्किंग शुल्क",
-  "राज्य सरकार ऑड-ईवन",
-];
-/** Split an explanation into lead, quoted clause, rule-specific sentences and general advisories. */
+/** Split an explanation into lead, quoted clause and the clause's own sentences (exemption, conditions). */
 function layout(r: Result, hi: boolean) {
   const [lead, quote = "", rest = ""] = (
     hi ? r.explanation_hi : r.explanation
@@ -469,14 +453,12 @@ function layout(r: Result, hi: boolean) {
     .split(/(?<=[.।])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  const advisory = (s: string) => advisoryStarts.some((a) => s.startsWith(a));
   return {
     head: quote ? [romanize(lead.trim())] : [],
     quote,
     tail: sentences
-      .filter((s) => !advisory(s) && !(repeated && /^(Exemption:|छूट:)/.test(s)))
+      .filter((s) => !(repeated && /^(Exemption:|छूट:)/.test(s)))
       .map(romanize),
-    advisories: sentences.filter(advisory),
   };
 }
 const verdictIcon = {
@@ -756,18 +738,11 @@ const truck = {
 };
 const truckKeys = Object.keys(truck) as (keyof typeof truck)[];
 const interstate = ["Inter-city / inter-state bus", "अंतर-शहर / अंतर-राज्य बस"];
-/** Optional fields that would decide the verdict: named in the explanation, or unknown while a higher stage says "check". */
-function undecided(r: Result, v: Vehicle) {
-  const named = (
-    ["goods_class", "registered_in", "interstate_bus"] as const
-  ).filter((f) => r.explanation.includes(f));
-  const ahead =
-    v.vehicle_type === "goods" &&
-    r.outlook.some((o) => o.verdict === "check_exemptions")
-      ? truckKeys.filter((f) => !v[f])
-      : [];
-  return [...new Set([...named, ...ahead])];
-}
+const fieldLabels: Record<Field, string[]> = {
+  goods_class: ["Truck size", "ट्रक का आकार"],
+  registered_in: ["Registered in", "पंजीकरण"],
+  interstate_bus: ["Inter-city / inter-state bus", "अंतर-शहर / अंतर-राज्य बस"],
+};
 function request(v: Vehicle): Vehicle {
   const { goods_class, registered_in, interstate_bus, ...base } = v;
   if (v.vehicle_type === "goods")
@@ -788,7 +763,7 @@ function VehicleCheck({ hi }: { hi: boolean }) {
     district: "Gautam Budh Nagar",
   });
   const [result, show] = useState<Result>();
-  const [missing, setMissing] = useState<string[]>([]);
+  const [missing, setMissing] = useState<Field[]>([]);
   const [busy, wait] = useState(false);
   const [error, fail] = useState(false);
   const i = hi ? 1 : 0;
@@ -798,7 +773,7 @@ function VehicleCheck({ hi }: { hi: boolean }) {
     try {
       const r = await check(request(v));
       if (!r.citation?.url) throw Error("Missing citation");
-      setMissing(undecided(r, v));
+      setMissing(r.missing_fields);
       show(r);
     } catch {
       fail(true);
@@ -903,13 +878,7 @@ function VehicleCheck({ hi }: { hi: boolean }) {
           <p className="hint col-span-2" role="note">
             <TriangleAlert />
             {(hi ? "पक्के जवाब के लिए चुनें: " : "For a definite answer, choose ") +
-              missing
-                .map((f) =>
-                  f === "interstate_bus"
-                    ? interstate[i]
-                    : truck[f as keyof typeof truck].label[i],
-                )
-                .join(hi ? " और " : " and ")}
+              missing.map((f) => fieldLabels[f][i]).join(hi ? " और " : " and ")}
           </p>
         )}
         <button className="primary col-span-2 min-h-12">

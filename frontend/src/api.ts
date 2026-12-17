@@ -51,6 +51,13 @@ export type Outlook = {
   rule_id: string;
   citation: Citation;
 };
+export type Advisory = {
+  text_en: string;
+  text_hi: string;
+  rule_id: string;
+  page: number;
+};
+export type Field = "goods_class" | "registered_in" | "interstate_bus";
 export type Result = {
   verdict: Verdict;
   stage: number;
@@ -58,6 +65,8 @@ export type Result = {
   explanation: string;
   explanation_hi: string;
   citation: Citation;
+  advisories: Advisory[];
+  missing_fields: Field[];
   outlook: Outlook[];
 };
 export const mock = import.meta.env.VITE_MOCK === "true";
@@ -179,20 +188,33 @@ const clause = {
     "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi. All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi.",
   bus: "Do not permit inter-city/ inter-state buses from any city/ town of the states of Haryana, Uttar Pradesh, Rajasthan and also from the adjoining states of Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand and J&K, other than EV / CNG / BS-VI Diesel, to ply in Delhi- NCR.",
 };
-const puc = [
-  "Keep a valid PUC certificate; visibly polluting vehicles can be impounded.",
-  "वैध PUC प्रमाणपत्र रखें; साफ़ धुआँ छोड़ते वाहन ज़ब्त हो सकते हैं।",
-];
-const overaged = [
-  "Overaged diesel/petrol vehicles are banned under NGT/Supreme Court orders.",
-  "NGT/सुप्रीम कोर्ट के आदेशों के तहत पुराने (अवधि पार) डीज़ल/पेट्रोल वाहन प्रतिबंधित हैं।",
-];
-const parking = ["Parking fees may be higher.", "पार्किंग शुल्क बढ़ सकता है।"];
-const trucking = [
-  "Trucks not destined for Delhi must go via the Eastern/Western Peripheral Expressways.",
-  "जिन ट्रकों की मंज़िल दिल्ली नहीं है, उन्हें पेरिफेरल एक्सप्रेसवे से जाना होगा।",
-  "Construction material and debris must be carried only in covered vehicles.",
-  "निर्माण सामग्री और मलबा केवल ढके हुए वाहनों में ले जाएँ।",
+// [rule_id, page, English, Hindi]: the advisory rules' notes from data/rules/grap_rules.json
+const advice: [string, number, string, string][] = [
+  [
+    "S1-VEH-01",
+    14,
+    "Keep a valid PUC certificate; visibly polluting vehicles can be impounded.",
+    "वैध PUC प्रमाणपत्र रखें; साफ़ धुआँ छोड़ते वाहन ज़ब्त हो सकते हैं।",
+  ],
+  [
+    "S1-VEH-02",
+    14,
+    "Trucks not destined for Delhi must go via the Eastern/Western Peripheral Expressways.",
+    "जिन ट्रकों की मंज़िल दिल्ली नहीं है, उन्हें पेरिफेरल एक्सप्रेसवे से जाना होगा।",
+  ],
+  [
+    "S1-VEH-03",
+    15,
+    "Overaged diesel/petrol vehicles are banned under NGT/Supreme Court orders.",
+    "NGT/सुप्रीम कोर्ट के आदेशों के तहत पुराने (अवधि पार) डीज़ल/पेट्रोल वाहन प्रतिबंधित हैं।",
+  ],
+  [
+    "S1-VEH-06",
+    13,
+    "Construction material and debris must be carried only in covered vehicles.",
+    "निर्माण सामग्री और मलबा केवल ढके हुए वाहनों में ले जाएँ।",
+  ],
+  ["S2-VEH-01", 21, "Parking fees may be higher.", "पार्किंग शुल्क बढ़ सकता है।"],
 ];
 function mockResult(v: Vehicle): Result {
   const old = v.bs_norm !== "BS-VI";
@@ -200,21 +222,23 @@ function mockResult(v: Vehicle): Result {
     v.fuel === "petrol"
       ? !["car", "taxi"].includes(v.vehicle_type) || v.bs_norm === "BS-III"
       : v.fuel === "diesel" && old;
-  const notes = (...extra: string[]) => {
-    const fuelled = v.fuel === "petrol" || v.fuel === "diesel";
-    const list = [
-      puc,
-      ...(v.vehicle_type === "goods" ? [trucking.slice(0, 2)] : []),
-      ...(fuelled ? [overaged] : []),
-      ...(v.vehicle_type === "goods" ? [trucking.slice(2)] : []),
-      ...(["car", "two_wheeler"].includes(v.vehicle_type) ? [parking] : []),
-    ];
-    return (
-      [extra[0], ...list.map((n) => n[0])].join(" ") +
-      "\u0000" +
-      [extra[1], ...list.map((n) => n[1])].join(" ")
-    );
+  const goods = v.vehicle_type === "goods";
+  const applies: Record<string, boolean> = {
+    "S1-VEH-01": true,
+    "S1-VEH-02": goods,
+    "S1-VEH-03": v.fuel === "petrol" || v.fuel === "diesel",
+    "S1-VEH-06": goods,
+    "S2-VEH-01": ["car", "two_wheeler"].includes(v.vehicle_type),
   };
+  const advisories = advice
+    .filter(([id]) => applies[id])
+    .map(([rule_id, page, text_en, text_hi]) => ({
+      text_en,
+      text_hi,
+      rule_id,
+      page,
+    }));
+  const notes = (en: string, hi: string) => en + "\u0000" + hi;
   const result = (
     verdict: Verdict,
     rule_id: string,
@@ -230,6 +254,8 @@ function mockResult(v: Vehicle): Result {
       citation: at(page),
       explanation,
       explanation_hi,
+      advisories,
+      missing_fields: [],
       outlook: outlook.map(([verdict, rule_id, page], i) => ({
         stage: stage.stage + 1 + i,
         verdict,

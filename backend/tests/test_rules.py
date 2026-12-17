@@ -167,7 +167,8 @@ def test_trucks(extra, stage, expected, rule_id, monkeypatch):
 def test_trucks_missing_field_names_it(extra, field, monkeypatch):
     data = call(GOODS | extra, 3, monkeypatch)[1]
     assert data["verdict"] == "check_exemptions"
-    assert field in data["explanation"]
+    assert field in data["missing_fields"]
+    assert field not in data["explanation"]
 
 
 @pytest.mark.parametrize("extra,stage,expected", [
@@ -185,7 +186,7 @@ def test_buses(extra, stage, expected, monkeypatch):
 
 def test_bus_missing_field_names_it(monkeypatch):
     data = call(vehicle("bus"), 1, monkeypatch)[1]
-    assert data["verdict"] == "check_exemptions" and "interstate_bus" in data["explanation"]
+    assert data["verdict"] == "check_exemptions" and data["missing_fields"] == ["interstate_bus"]
 
 
 @pytest.mark.parametrize("body", [
@@ -284,3 +285,26 @@ def test_hindi_exemption_matches_rule(monkeypatch):
     car = call(vehicle(), 3, monkeypatch)[1]
     truck = call(GOODS | {"goods_class": "HGV"}, 4, monkeypatch)[1]
     assert "दिव्यांग" in car["explanation_hi"] and "दिव्यांग" not in truck["explanation_hi"]
+
+
+def test_advisories_are_structured_not_in_explanation(monkeypatch):
+    data = call(vehicle(), 2, monkeypatch)[1]
+    assert [a["rule_id"] for a in data["advisories"]] == ["S1-VEH-01", "S1-VEH-03", "S2-VEH-01"]
+    assert data["advisories"][0] == {"text_en": "Keep a valid PUC certificate; visibly polluting vehicles can be impounded.",
+                                     "text_hi": "वैध PUC प्रमाणपत्र रखें; साफ़ धुआँ छोड़ते वाहन ज़ब्त हो सकते हैं।",
+                                     "rule_id": "S1-VEH-01", "page": 14}
+    for a in data["advisories"]:
+        assert a["text_en"] not in data["explanation"] and a["text_hi"] not in data["explanation_hi"]
+    assert data["missing_fields"] == []
+
+
+def test_advisories_kept_when_not_allowed(monkeypatch):
+    data = call(vehicle(), 3, monkeypatch)[1]
+    assert data["verdict"] == "not_allowed"
+    assert "S1-VEH-01" in [a["rule_id"] for a in data["advisories"]]
+    assert "PUC" not in data["explanation"]
+
+
+def test_explanation_keeps_rule_conditions(monkeypatch):
+    data = call(vehicle("bus", interstate_bus=True), 1, monkeypatch)[1]
+    assert "Applies only to inter-city/inter-state buses" in data["explanation"]

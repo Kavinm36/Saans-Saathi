@@ -15,9 +15,48 @@ const FIXTURE = {
     url: "/sample.pdf",
   },
   explanation:
-    "Check before driving: a Stage 3 restriction may apply. To decide, tell us goods_class (LGV, MGV or HGV) and registered_in (delhi or outside). Rule text: “GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and below standard Medium Goods Vehicles (MGVs), in Delhi.” Applies to Delhi-registered Medium Goods Vehicles (MGVs). Applies to MGVs registered outside Delhi that enter Delhi. Applies to LGVs registered outside Delhi that enter Delhi.",
+    "Check before driving: a Stage 3 restriction may apply. Rule text: “GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and below standard Medium Goods Vehicles (MGVs), in Delhi.” Applies to Delhi-registered Medium Goods Vehicles (MGVs). Applies to MGVs registered outside Delhi that enter Delhi. Applies to LGVs registered outside Delhi that enter Delhi.",
   explanation_hi:
-    "चलाने से पहले जाँचें: चरण 3 की एक पाबंदी लागू हो सकती है। तय करने के लिए बताएँ: वाहन श्रेणी (LGV, MGV या HGV) और पंजीकरण (दिल्ली या बाहर)। नियम का मूल पाठ (अंग्रेज़ी): “GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and below standard Medium Goods Vehicles (MGVs), in Delhi.” दिल्ली में पंजीकृत मध्यम मालवाहक वाहनों (MGV) पर लागू। दिल्ली के बाहर पंजीकृत MGV के दिल्ली में प्रवेश पर लागू। दिल्ली के बाहर पंजीकृत LGV के दिल्ली में प्रवेश पर लागू।",
+    "चलाने से पहले जाँचें: चरण 3 की एक पाबंदी लागू हो सकती है। नियम का मूल पाठ (अंग्रेज़ी): “GNCTD to impose strict restrictions on plying of Delhi - registered diesel operated BS-IV and below standard Medium Goods Vehicles (MGVs), in Delhi.” दिल्ली में पंजीकृत मध्यम मालवाहक वाहनों (MGV) पर लागू। दिल्ली के बाहर पंजीकृत MGV के दिल्ली में प्रवेश पर लागू। दिल्ली के बाहर पंजीकृत LGV के दिल्ली में प्रवेश पर लागू।",
+  advisories: [
+    {
+      text_en:
+        "Keep a valid PUC certificate; visibly polluting vehicles can be impounded.",
+      text_hi: "वैध PUC प्रमाणपत्र रखें; साफ़ धुआँ छोड़ते वाहन ज़ब्त हो सकते हैं।",
+      rule_id: "S1-VEH-01",
+      page: 14,
+    },
+    {
+      text_en:
+        "Trucks not destined for Delhi must go via the Eastern/Western Peripheral Expressways.",
+      text_hi: "जिन ट्रकों की मंज़िल दिल्ली नहीं है, उन्हें पेरिफेरल एक्सप्रेसवे से जाना होगा।",
+      rule_id: "S1-VEH-02",
+      page: 14,
+    },
+    {
+      text_en:
+        "Overaged diesel/petrol vehicles are banned under NGT/Supreme Court orders.",
+      text_hi:
+        "NGT/सुप्रीम कोर्ट के आदेशों के तहत पुराने (अवधि पार) डीज़ल/पेट्रोल वाहन प्रतिबंधित हैं।",
+      rule_id: "S1-VEH-03",
+      page: 15,
+    },
+    {
+      text_en:
+        "Construction material and debris must be carried only in covered vehicles.",
+      text_hi: "निर्माण सामग्री और मलबा केवल ढके हुए वाहनों में ले जाएँ।",
+      rule_id: "S1-VEH-06",
+      page: 13,
+    },
+    {
+      text_en:
+        "Carrying construction material or debris on unpaved roads is restricted.",
+      text_hi: "कच्ची सड़कों पर निर्माण सामग्री या मलबा ढोना प्रतिबंधित है।",
+      rule_id: "S3-VEH-06",
+      page: 23,
+    },
+  ],
+  missing_fields: ["goods_class", "registered_in"],
   outlook: [
     {
       stage: 4,
@@ -302,13 +341,8 @@ try {
     "Rule S1-VEH-01 · applies from Stage I",
     null,
   );
-  await visible(".hint");
-  const hint = await page.locator(".hint").innerText();
-  assert.ok(
-    hint.includes("Truck size") && hint.includes("Registered in"),
-    hint,
-  );
-  console.log("Goods fields and missing-field hint: " + hint);
+  // at Stage II nothing is missing yet (missing_fields is empty), so no hint
+  assert.equal(await page.locator(".hint").count(), 0);
   // c) outside-registered BS-IV diesel HGV entering Delhi: allowed until Stage IV (p27);
   // the exemption is part of the quoted clause, so it is not repeated
   await run(
@@ -371,7 +405,15 @@ try {
     "check_exemptions",
   );
   await visible(".hint");
-  assert.ok((await page.locator(".hint").innerText()).includes("Truck size"));
+  const hint = await page.locator(".hint").innerText();
+  assert.equal(
+    hint,
+    "For a definite answer, choose Truck size and Registered in",
+  );
+  await click("Check vehicle");
+  assert.doesNotMatch(await card(), /goods_class|registered_in|PUC/);
+  assert.ok((await card()).includes("Other advisories (5)"));
+  console.log("missing_fields hint: " + hint);
   await page.evaluate(() => delete window.__vehicleFixture);
   console.log(
     "390px | check_exemptions fixture: Stage III card, chip and hint passed",

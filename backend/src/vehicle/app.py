@@ -8,7 +8,7 @@ from botocore.config import Config
 
 from common.ddb import table
 from common.http import read_body, respond
-from vehicle.engine import CHOICES, DATA, HERE, OPTIONAL, decide
+from vehicle.engine import CHOICES, DATA, HERE, OPTIONAL, decide, matching
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
@@ -19,10 +19,6 @@ VERDICT_EN = {
     "not_allowed": "Not allowed under Stage {stage}.",
     "check_exemptions": "Check before driving: a Stage {stage} restriction may apply.",
 }
-ASK_EN = {"goods_class": "goods_class (LGV, MGV or HGV)", "registered_in": "registered_in (delhi or outside)",
-          "interstate_bus": "interstate_bus (true if it is an inter-city/inter-state bus)"}
-ASK_HI = {"goods_class": "वाहन श्रेणी (LGV, MGV या HGV)", "registered_in": "पंजीकरण (दिल्ली या बाहर)",
-          "interstate_bus": "क्या यह अंतर-शहर/अंतर-राज्य बस है"}
 NEVER_EN = "No GRAP restriction applies to this vehicle at any stage (revised schedule, 29.09.2026)."
 NEVER_HI = "संशोधित अनुसूची (29.09.2026) के तहत किसी भी चरण में इस वाहन पर GRAP की कोई पाबंदी नहीं है।"
 EXEMPTION_HI = {  # keyed by the exemption's first words in grap_rules.json
@@ -85,7 +81,7 @@ def clause(rule: dict[str, Any]) -> tuple[list[str], list[str]]:
     return english, hindi
 
 
-def explain(verdict: str, stage: int, rules: list[dict[str, Any]], missing: list[str],
+def explain(verdict: str, stage: int, rules: list[dict[str, Any]],
             later: tuple[int, dict[str, Any]] | None, never: bool) -> tuple[str, str]:
     """Sentences fixed by the engine's verdicts; the LLM only restates clauses."""
     if later:
@@ -96,17 +92,16 @@ def explain(verdict: str, stage: int, rules: list[dict[str, Any]], missing: list
     else:
         english = [VERDICT_EN[verdict].format(stage=stage)]
         hindi = [VERDICT_HI[verdict].format(stage=stage)]
-    if missing:
-        english.append("To decide, tell us " + " and ".join(ASK_EN[f] for f in missing) + ".")
-        hindi.append("तय करने के लिए बताएँ: " + " और ".join(ASK_HI[f] for f in missing) + "।")
     if verdict != "allowed" or later:
         more_en, more_hi = clause(later[1] if later else rules[0])
         if later:  # the exact clause is already in the first sentence
             more_en, more_hi = more_en[:-1], more_hi[:-1]
         english += more_en
         hindi += more_hi
-    english += dict.fromkeys(r["condition_en"] for r in rules if r["condition_en"])
-    hindi += dict.fromkeys(r["condition_hi"] for r in rules if r["condition_hi"])
+    # conditions of the restricting rules only; advisory notes go to the "advisories" field
+    restricting = [r for r in rules if r["effect"] != "advisory"]
+    english += dict.fromkeys(r["condition_en"] for r in restricting if r["condition_en"])
+    hindi += dict.fromkeys(r["condition_hi"] for r in restricting if r["condition_hi"])
     return " ".join(filter(None, english)), " ".join(filter(None, hindi))
 
 
@@ -129,7 +124,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     ahead = [(s, *decide(body, s)) for s in range(stage + 1, 5)]
     later = next(((s, r[0]) for s, v, r, _ in ahead if v == "not_allowed"), None) if verdict == "allowed" else None
     never = verdict == "allowed" and all(v == "allowed" for _, v, _, _ in ahead)
-    explanation, explanation_hi = explain(verdict, stage, rules, missing, later, never)
+    explanation, explanation_hi = explain(verdict, stage, rules, later, never)
     if body.get("essential_goods"):
         explanation += " " + NO_ESSENTIAL_EN
         explanation_hi += " " + NO_ESSENTIAL_HI
@@ -146,8 +141,18 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         **cited,
         "explanation": explanation,
         "explanation_hi": explanation_hi,
+        "advisories": advisories(body, stage),
+        "missing_fields": missing,
         "outlook": outlook,
     })
+
+
+def advisories(vehicle: dict[str, Any], stage: int) -> list[dict[str, Any]]:
+    """General advisory notes in force for this vehicle up to the current stage."""
+    return [{"text_en": r["condition_en"], "text_hi": r["condition_hi"], "rule_id": r["rule_id"],
+             "page": r["source"]["page"]}
+            for r in sorted(matching(vehicle, stage), key=lambda r: r["rule_id"])
+            if r["effect"] == "advisory" and r["condition_en"]]
 
 
 def cite(rules: list[dict[str, Any]], url: str, page: int | None = None) -> dict[str, Any]:
