@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Wind,
+  Send,
+  ThumbsUp,
+  ThumbsDown,
   Car,
   MessageCircle,
   ArrowUpRight,
@@ -15,6 +18,7 @@ import {
 import {
   status,
   ask,
+  feedback,
   check,
   disclaimer,
   mock,
@@ -125,7 +129,25 @@ function Source({ c, hi }: { c: Citation; hi: boolean }) {
     </a>
   );
 }
-function Reply({ a }: { a: Answer }) {
+
+type Turn = { a: Answer; question: string; id: string };
+function Reply({ a, question, id }: Turn) {
+  const [vote, setVote] = useState<boolean>();
+  const [saving, save] = useState(false);
+  const [failed, fail] = useState(false);
+  async function rate(helpful: boolean) {
+    save(true);
+    fail(false);
+    try {
+      await feedback(question, id, helpful);
+      setVote(helpful);
+    } catch {
+      fail(true);
+    } finally {
+      save(false);
+    }
+  }
+
   const hi = a.lang === "hi";
   const labels = {
     rules: hi ? "सत्यापित नियम" : "Verified rule",
@@ -139,6 +161,35 @@ function Reply({ a }: { a: Answer }) {
       {a.citations.map((c, i) => (
         <Source key={i} c={c} hi={hi} />
       ))}
+
+      <div className="flex items-center gap-1 border-t border-slate-100 pt-1 text-sm">
+        <span className="mr-auto" role="status">
+          {failed
+            ? hi
+              ? "फिर कोशिश करें"
+              : "Try again"
+            : vote !== undefined
+              ? hi
+                ? "धन्यवाद"
+                : "Thanks for your feedback"
+              : hi
+                ? "मदद मिली?"
+                : "Was this helpful?"}
+        </span>
+        {[true, false].map((yes) => (
+          <button
+            key={String(yes)}
+            disabled={saving || vote !== undefined}
+            aria-label={
+              yes ? (hi ? "हाँ" : "Helpful") : hi ? "नहीं" : "Not helpful"
+            }
+            aria-pressed={vote === yes}
+            onClick={() => rate(yes)}
+          >
+            {yes ? <ThumbsUp /> : <ThumbsDown />}
+          </button>
+        ))}
+      </div>
     </article>
   );
 }
@@ -173,8 +224,108 @@ const questions = [
   "Is construction allowed?",
   "क्या आज निर्माण कार्य की अनुमति है?",
 ];
-function Preview({ vehicle, hi }: { vehicle: boolean; hi: boolean }) {
-  const [answers, show] = useState<Answer[]>([]);
+function Chat({ hi }: { hi: boolean }) {
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [input, setInput] = useState("");
+  const [pending, setPending] = useState("");
+  const [error, setError] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (pending || turns.length || error)
+      end.current?.scrollIntoView({ block: "nearest" });
+  }, [pending, turns, error]);
+  async function send(question: string) {
+    if (!question || pending) return;
+    setPending(question);
+    setInput("");
+    setError("");
+    try {
+      const a = await ask(question);
+      if (!a.citations?.length && a.mode !== "declined")
+        throw Error("No citation");
+      setTurns((old) => [...old, { question, a, id: crypto.getRandomValues(new Uint32Array(4)).join("-") }]);
+    } catch {
+      setError(question);
+    } finally {
+      setPending("");
+    }
+  }
+  const placeholder = hi ? "GRAP के बारे में पूछें" : "Ask about GRAP rules";
+  return (
+    <>
+      <h2 className="mt-6 mb-3">
+        {hi ? "आज क्या अनुमति है?" : "What’s allowed today?"}
+      </h2>
+      <div className="flex flex-wrap gap-2">
+        {questions.map((q, i) => (
+          <button
+            className="suggestion"
+            lang={i === 3 ? "hi" : "en"}
+            key={q}
+            disabled={!!pending}
+            onClick={() => send(q)}
+          >
+            {q}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        {turns.map((t) => (
+          <div key={t.id}>
+            <p className="bubble" lang={t.a.lang}>
+              {t.question}
+            </p>
+            <Reply {...t} />
+          </div>
+        ))}
+        {pending && (
+          <>
+            <p className="bubble">{pending}</p>
+            <article role="status">
+              {hi ? "आदेश देख रहे हैं…" : "Checking the order…"}
+              <div className="mt-3 h-3 rounded bg-slate-100" />
+              <div className="mt-2 h-3 w-2/3 rounded bg-slate-100" />
+            </article>
+          </>
+        )}
+        {error && (
+          <div role="alert">
+            <p className="bubble">{error}</p>
+            {hi ? "जवाब नहीं मिला।" : "Couldn’t load the answer."}{" "}
+            <button className="underline" onClick={() => send(error)}>
+              {hi ? "फिर कोशिश करें" : "Retry"}
+            </button>
+          </div>
+        )}
+      </div>
+      <div ref={end} className="sticky bottom-0 bg-[#f6f8f8] pt-5 pb-2">
+        <form
+          className="flex gap-2 rounded-2xl border border-[#adc4c2] bg-white p-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(input.trim());
+          }}
+        >
+          <input
+            className="min-w-0 flex-1 rounded-xl px-3"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            aria-label={placeholder}
+            placeholder={placeholder}
+          />
+          <button
+            className="primary"
+            aria-label={hi ? "भेजें" : "Send"}
+            disabled={!!pending || !input.trim()}
+          >
+            <Send />
+          </button>
+        </form>
+      </div>
+    </>
+  );
+}
+function Preview({ hi }: { hi: boolean }) {
   const [results, list] = useState<Result[]>([]);
   useEffect(() => {
     const v: Vehicle = {
@@ -184,18 +335,14 @@ function Preview({ vehicle, hi }: { vehicle: boolean; hi: boolean }) {
       district: "Delhi",
       essential_goods: false,
     };
-    Promise.all([...questions, "Does GRAP apply in Bengaluru?"].map(ask)).then(
-      show,
-    );
+
     Promise.all([
       check({ ...v, vehicle_type: "car" }),
       check(v),
       check({ ...v, essential_goods: true }),
     ]).then(list);
   }, []);
-  return vehicle
-    ? results.map((r) => <Verdict key={r.verdict} r={r} hi={hi} />)
-    : answers.map((a, i) => <Reply a={a} key={i} />);
+  return results.map((r) => <Verdict key={r.verdict} r={r} hi={hi} />);
 }
 function App() {
   const [lang, set] = useState<Lang>("en");
@@ -245,7 +392,10 @@ function App() {
           {hi ? "वाहन जाँचें" : "Check my vehicle"}
         </button>
       </nav>
-      {mock && <Preview vehicle={vehicle} hi={hi} />}
+      <div hidden={vehicle}>
+        <Chat hi={hi} />
+      </div>
+      {vehicle && mock && <Preview hi={hi} />}
       <footer className="mt-6 text-center text-xs">
         {hi ? "यह कानूनी सलाह नहीं है। आधिकारिक CAQM आदेश मान्य हैं।" : disclaimer}
       </footer>
@@ -253,3 +403,4 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+

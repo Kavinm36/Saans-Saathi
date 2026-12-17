@@ -23,7 +23,7 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
-button:hover:not(:disabled, [aria-pressed=true]) {
+button:hover:not(:disabled, [aria-pressed="true"]) {
   background: #e4eded;
 }
 svg:not([viewBox="0 0 160 112"]) {
@@ -134,3 +134,35 @@ strong {
   outline-offset: 2px;
 }
 
+.suggestion {
+  font-size: 14px;
+  background: white;
+  border: 1px solid #cbdad9;
+  border-radius: 24px;
+  padding: 8px 16px;
+  text-align: left;
+}
+.bubble {
+  margin: 20px 0 0 auto;
+  max-width: 88%;
+  width: fit-content;
+  overflow-wrap: anywhere;
+  color: white;
+  background: #075e55;
+  border-radius: 16px 16px 4px 16px;
+  padding: 12px 16px;
+}
+[data-mode] {
+  border-top-left-radius: 4px;
+  padding-bottom: 8px;
+}
+article button[aria-pressed="true"] {
+  background: #b4e4db;
+  opacity: 1;
+}
+article .source {
+  background: #f4f8f8;
+  border-radius: 12px;
+  padding: 0 8px;
+  margin-bottom: 8px;
+}

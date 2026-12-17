@@ -32,7 +32,35 @@ try {
   await page.evaluate(() => document.fonts.ready);
   const shot = (name) =>
     page.screenshot({ path: "dist/" + name + ".png", fullPage: true });
-  
+
+  await shot("home");
+  for (const [i, mode] of ["rules", "rag", "rag", "rag"].entries()) {
+    await page.locator(".suggestion").nth(i).click();
+    await visible("article[data-mode]:nth-of-type(1)");
+    await page.locator("[data-mode]").nth(i).waitFor();
+    assert.equal(
+      await page.locator("[data-mode]").nth(i).getAttribute("data-mode"),
+      mode,
+    );
+  }
+  await page
+    .getByRole("button", { name: "Helpful", exact: true })
+    .first()
+    .click();
+  await page.getByText("Thanks for your feedback").waitFor();
+  const link = page.locator("[data-mode] a").first();
+  assert.equal(await link.getAttribute("target"), "_blank");
+  const pdf = await page.request.get(await link.getAttribute("href"));
+  assert.ok(pdf.ok() && (await pdf.body()).toString("ascii", 0, 4) === "%PDF");
+  await page.locator("input").fill("Does GRAP apply in Bengaluru?");
+  await clickSend();
+  async function clickSend() {
+    await page.getByRole("button", { name: "Send" }).click();
+  }
+  await visible("[data-mode=declined]");
+  console.log(
+    "Four suggestions, feedback, sample PDF and typed decline passed",
+  );
   for (const mode of ["rules", "rag", "declined"])
     await visible("[data-mode=" + mode + "] a");
   await visible("article[lang=hi] p");
@@ -43,7 +71,8 @@ try {
   console.log(
     "390px | Stage II | rules, rag, declined, Hindi and citations passed",
   );
-  await shot("ask");await click("Check my vehicle");
+  await shot("ask");
+  await click("Check my vehicle");
   for (const verdict of ["allowed", "not_allowed", "check_exemptions"]) {
     await visible("[data-verdict=" + verdict + "] a");
   }
@@ -58,5 +87,3 @@ try {
   await browser.close();
   await server.close();
 }
-
-
