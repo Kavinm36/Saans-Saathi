@@ -5,15 +5,12 @@ Description: Saans Saathi backend
 Parameters:
   AmplifyDomain:
     Type: String
-    Default: ""
+    Default: http://127.0.0.1:5173
     Description: Frontend origin for CORS, e.g. https://main.abc123.amplifyapp.com (no trailing slash)
 
   AnswerModelId:
     Type: String
     Default: amazon.nova-lite-v1:0
-
-Conditions:
-  HasAmplifyDomain: !Not [!Equals [!Ref AmplifyDomain, ""]]
 
 Globals:
   Function:
@@ -34,10 +31,8 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: !If
-          - HasAmplifyDomain
-          - [!Ref AmplifyDomain, "http://localhost:5173"]
-          - ["http://localhost:5173"]
+        # SAM mangles !If here into an invalid CORS block, so no condition.
+        AllowOrigins: [!Ref AmplifyDomain, "http://localhost:5173"]
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [content-type]
 
