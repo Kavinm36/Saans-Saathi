@@ -170,5 +170,5 @@ Response: `{ "verdict": "allowed|not_allowed|check_exemptions", "stage": 3, "rul
 - unslop: use for frontend polish (K5) — keep the stage colours and the vehicle verdict card as the "one bright element".
 - prompt-master: only when we ask for a prompt for another AI tool (e.g. video voiceover, image for the hero).
 - ponytail: use on any coding task. Smallest change that fully solves it.
-  Companions: ponytail-review (review a change), ponytail-audit (review the whole repo),
-  ponytail-debt (list `shortcut:` comments), ponytail-task-to-pr, ponytail-help, ponytail-gain.
+  Sub-commands: `/ponytail review` (a change), `audit` (whole repo), `debt` (list `shortcut:` comments),
+  `task-to-pr`, `help`, `gain`.
