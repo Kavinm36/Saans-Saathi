@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 from pypdf import PdfReader
@@ -24,7 +25,9 @@ def problems(pdf: Path) -> list[str]:
     if "commission" not in text.lower() and "GRAP" not in text:
         found.append("no 'Commission' or 'GRAP'")
     body = re.sub(r"=== PAGE \d+ ===|\s", "", text)
-    junk = sum(not (c.isalnum() or c in ".,;:()[]/-'\"‘’“”–—&%") for c in body) / max(1, len(body))
+    # Devanagari vowel signs are category M; count them as letters, not junk
+    ok = lambda c: c.isalnum() or unicodedata.category(c).startswith("M") or c in ".,;:()[]/-'\"‘’“”–—&%"
+    junk = sum(not ok(c) for c in body) / max(1, len(body))
     if junk >= 0.15:
         found.append(f"junk {junk:.0%}")
     try:
@@ -37,6 +40,7 @@ def problems(pdf: Path) -> list[str]:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
     pdfs = sorted((ROOT / "data" / "raw").glob("*.pdf"))
     failed = 0
     for pdf in pdfs:

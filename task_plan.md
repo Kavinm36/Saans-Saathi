@@ -21,7 +21,8 @@ User runs aws login, then approves sam deploy. After deploy: curl tests, Textrac
 - [x] docs/RULES_REVIEW.md, commit, push
 
 ### Phase 4: G1-OCR local OCR fallback
-**Status:** pending
+**Status:** complete
 
 ### Phase 5: G5-prep eval runner
 **Status:** complete
+G1-OCR: complete except precautionary-measures (stage empty in sources.csv; Codex to fill).
