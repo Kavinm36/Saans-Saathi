@@ -11,3 +11,6 @@ venv/
 .DS_Store
 samconfig.toml
 .tmp_review/
+night_logs/
+.claude/settings.local.json
+NIGHT_DONE.md
