@@ -261,7 +261,9 @@ body {
   background: #ff9900;
 }
 .aqi[data-category="Very Poor"] {
-  background: #ff0000;
+  background: #922f32;
+  border: 1px solid #742226;
+  color: white;
 }
 .aqi[data-category="Severe"] {
   background: #c00000;
