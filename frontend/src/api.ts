@@ -40,15 +40,25 @@ export type Vehicle = {
     | "Gautam Budh Nagar"
     | "Sonipat"
     | "other";
-  essential_goods: boolean;
+  goods_class?: "LGV" | "MGV" | "HGV";
+  registered_in?: "delhi" | "outside";
+  interstate_bus?: boolean;
+};
+export type Verdict = "allowed" | "not_allowed" | "check_exemptions";
+export type Outlook = {
+  stage: number;
+  verdict: Verdict;
+  rule_id: string;
+  citation: Citation;
 };
 export type Result = {
-  verdict: "allowed" | "not_allowed" | "check_exemptions";
+  verdict: Verdict;
   stage: number;
   rule_id: string;
   explanation: string;
   explanation_hi: string;
   citation: Citation;
+  outlook: Outlook[];
 };
 export const mock = import.meta.env.VITE_MOCK === "true";
 export const disclaimer = "Not legal advice. Official CAQM orders prevail.";
@@ -155,52 +165,167 @@ export async function ask(question: string): Promise<Answer> {
     "पक्का नहीं है। कृपया आदेश DEMO-02 पढ़ें। यह उदाहरण केवल दिल्ली-एनसीआर के लिए है।",
   );
 }
-export const clauses: Record<string, string> = {
-  "S2-A": "Other vehicles may operate with valid documents.",
-  "S2-B": "BS-III diesel goods vehicles may not enter Delhi.",
-  "S2-C": "Essential goods carriers must show proof of exemption.",
+// Mock verdicts copy the backend's /vehicle-check output for Stage II (Bedrock rewording off).
+const schedule = {
+  order_no: "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+  date: "2026-09-29",
+  title: "Revised Schedule of GRAP for NCR",
+  url: order.url,
 };
-export async function check(v: Vehicle): Promise<Result> {
-  if (!mock) return request("/vehicle-check", v);
-  await delay();
+const at = (page: number) => ({ ...schedule, page });
+const clause = {
+  car: "NCR State Govts. / GNCTD to impose strict restrictions on plying of BS III petrol and BS IV diesel or below standard Light Motor Vehicles (LMVs) (4 wheelers) in Delhi and in the High Vehicle Density (HVD) districts of Gurugram, Faridabad, Sonipat, Ghaziabad and Gautam Budha Nagar.",
+  truck:
+    "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi. All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi.",
+  bus: "Do not permit inter-city/ inter-state buses from any city/ town of the states of Haryana, Uttar Pradesh, Rajasthan and also from the adjoining states of Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand and J&K, other than EV / CNG / BS-VI Diesel, to ply in Delhi- NCR.",
+};
+const puc = [
+  "Keep a valid PUC certificate; visibly polluting vehicles can be impounded.",
+  "वैध PUC प्रमाणपत्र रखें; साफ़ धुआँ छोड़ते वाहन ज़ब्त हो सकते हैं।",
+];
+const overaged = [
+  "Overaged diesel/petrol vehicles are banned under NGT/Supreme Court orders.",
+  "NGT/सुप्रीम कोर्ट के आदेशों के तहत पुराने (अवधि पार) डीज़ल/पेट्रोल वाहन प्रतिबंधित हैं।",
+];
+const parking = ["Parking fees may be higher.", "पार्किंग शुल्क बढ़ सकता है।"];
+const trucking = [
+  "Trucks not destined for Delhi must go via the Eastern/Western Peripheral Expressways.",
+  "जिन ट्रकों की मंज़िल दिल्ली नहीं है, उन्हें पेरिफेरल एक्सप्रेसवे से जाना होगा।",
+  "Construction material and debris must be carried only in covered vehicles.",
+  "निर्माण सामग्री और मलबा केवल ढके हुए वाहनों में ले जाएँ।",
+];
+function mockResult(v: Vehicle): Result {
+  const old = v.bs_norm !== "BS-VI";
+  const dirty =
+    v.fuel === "petrol"
+      ? !["car", "taxi"].includes(v.vehicle_type) || v.bs_norm === "BS-III"
+      : v.fuel === "diesel" && old;
+  const notes = (...extra: string[]) => {
+    const fuelled = v.fuel === "petrol" || v.fuel === "diesel";
+    const list = [
+      puc,
+      ...(v.vehicle_type === "goods" ? [trucking.slice(0, 2)] : []),
+      ...(fuelled ? [overaged] : []),
+      ...(v.vehicle_type === "goods" ? [trucking.slice(2)] : []),
+      ...(["car", "two_wheeler"].includes(v.vehicle_type) ? [parking] : []),
+    ];
+    return (
+      [extra[0], ...list.map((n) => n[0])].join(" ") +
+      "\u0000" +
+      [extra[1], ...list.map((n) => n[1])].join(" ")
+    );
+  };
   const result = (
-    verdict: Result["verdict"],
+    verdict: Verdict,
     rule_id: string,
-    explanation: string,
-    explanation_hi: string,
-  ): Result => ({
-    verdict,
-    stage: stage.stage,
-    rule_id,
-    explanation,
-    explanation_hi,
-    citation: { ...order, page: 2 },
-  });
-  if (v.vehicle_type === "goods" && v.essential_goods)
+    page: number,
+    text: string,
+    outlook: [Verdict, string, number][],
+  ): Result => {
+    const [explanation, explanation_hi] = text.split("\u0000");
+    return {
+      verdict,
+      stage: stage.stage,
+      rule_id,
+      citation: at(page),
+      explanation,
+      explanation_hi,
+      outlook: outlook.map(([verdict, rule_id, page], i) => ({
+        stage: stage.stage + 1 + i,
+        verdict,
+        rule_id,
+        citation: at(page),
+      })),
+    };
+  };
+  const later = (n: number, quote: string, exemption: string[]) =>
+    notes(
+      `Allowed today (Stage ${stage.stage}). If Stage ${n} is invoked: “${quote}” Exemption: ${exemption[0]}`,
+      `आज अनुमति है (चरण ${stage.stage})। यदि चरण ${n} लागू होता है: “${quote}” ${exemption[1]}`,
+    );
+  const hvd = v.district !== "other";
+  if (v.vehicle_type === "bus" && v.interstate_bus && dirty)
     return result(
-      "check_exemptions",
-      "S2-C",
-      "Confirm that your cargo qualifies before travel.",
-      "यात्रा से पहले छूट की पात्रता की पुष्टि करें।",
+      "not_allowed",
+      "S1-VEH-04",
+      17,
+      `Not allowed under Stage ${stage.stage}. Rule text: “${clause.bus}” Applies only to inter-city/inter-state buses coming from Haryana, Uttar Pradesh, Rajasthan, Punjab, Himachal Pradesh, Madhya Pradesh, Uttarakhand or J&K.\u0000चरण ${stage.stage} के तहत अनुमति नहीं है। नियम का मूल पाठ (अंग्रेज़ी): “${clause.bus}” केवल हरियाणा, उत्तर प्रदेश, राजस्थान, पंजाब, हिमाचल, मध्य प्रदेश, उत्तराखंड या जम्मू-कश्मीर से आने वाली अंतर-शहर/अंतर-राज्य बसों पर लागू।`,
+      [
+        ["not_allowed", "S1-VEH-04", 17],
+        ["not_allowed", "S1-VEH-04", 17],
+      ],
+    );
+  if (["car", "taxi"].includes(v.vehicle_type) && hvd && dirty)
+    return result(
+      "allowed",
+      "S3-VEH-02",
+      24,
+      later(3, clause.car, [
+        "Persons with Disabilities shall be permitted to ply BS – III Petrol / BS – IV Diesel LMVs, provided that these are specifically adopted for them and are run only for their personal use.",
+        "छूट: दिव्यांग व्यक्तियों के लिए विशेष रूप से अनुकूलित और केवल उनके निजी उपयोग वाले BS-III पेट्रोल / BS-IV डीज़ल वाहन चल सकते हैं।",
+      ]),
+      [
+        ["not_allowed", "S3-VEH-02", 24],
+        ["not_allowed", "S3-VEH-02", 24],
+      ],
     );
   if (
     v.vehicle_type === "goods" &&
-    v.fuel === "diesel" &&
-    v.bs_norm === "BS-III" &&
-    v.district === "Delhi"
+    v.district === "Delhi" &&
+    dirty &&
+    v.goods_class === "HGV"
   )
     return result(
-      "not_allowed",
-      "S2-B",
-      "This diesel goods vehicle cannot enter Delhi.",
-      "इस डीज़ल मालवाहक वाहन का दिल्ली में प्रवेश वर्जित है।",
+      "allowed",
+      "S4-VEH-01A",
+      27,
+      later(4, clause.truck, [
+        "All LNG/ CNG / Electric/ BS-VI diesel trucks shall, however, be permitted to enter Delhi.",
+        "छूट: LNG / CNG / इलेक्ट्रिक / BS-VI डीज़ल ट्रक दिल्ली में प्रवेश कर सकते हैं।",
+      ]),
+      [
+        ["allowed", "S1-VEH-01", 14],
+        ["not_allowed", "S4-VEH-01A", 27],
+      ],
     );
+  if (
+    !dirty ||
+    v.vehicle_type === "two_wheeler" ||
+    !hvd ||
+    v.vehicle_type === "bus"
+  )
+    return result(
+      "allowed",
+      "NONE",
+      24,
+      notes(
+        "No GRAP restriction applies to this vehicle at any stage (revised schedule, 29.09.2026).",
+        "संशोधित अनुसूची (29.09.2026) के तहत किसी भी चरण में इस वाहन पर GRAP की कोई पाबंदी नहीं है।",
+      ),
+      [
+        ["allowed", "S1-VEH-01", 14],
+        ["allowed", "S1-VEH-01", 14],
+      ],
+    );
+  // other goods vehicles: the demo does not model them, so it only says what is known today
   return result(
     "allowed",
-    "S2-A",
-    "You can drive under this sample order. Keep your documents current.",
-    "इस नमूना आदेश के तहत आप वाहन चला सकते हैं। अपने दस्तावेज़ वैध रखें।",
+    "S1-VEH-01",
+    14,
+    notes(
+      `Allowed: no rule up to Stage ${stage.stage} restricts this vehicle.`,
+      `अनुमति है: चरण ${stage.stage} तक कोई नियम इस वाहन पर रोक नहीं लगाता।`,
+    ),
+    [
+      ["check_exemptions", "S3-VEH-03", 24],
+      ["check_exemptions", "S4-VEH-01A", 27],
+    ],
   );
+}
+export async function check(v: Vehicle): Promise<Result> {
+  if (!mock) return request("/vehicle-check", v);
+  await delay();
+  return mockResult(v);
 }
 export async function feedback(
   question: string,

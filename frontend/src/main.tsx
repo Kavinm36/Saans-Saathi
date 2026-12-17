@@ -29,7 +29,6 @@ import {
   ask,
   feedback,
   check,
-  clauses,
   disclaimer,
   mock,
   type Status,
@@ -38,6 +37,7 @@ import {
   type Answer,
   type Result,
   type Vehicle,
+  type Outlook,
 } from "./api";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-devanagari";
@@ -378,14 +378,19 @@ function Verdict({
       <p>
         GRAP {hi ? "चरण" : "Stage"} {r.stage} · {r.rule_id}
       </p>
-      <p className="mt-2">{explanation}</p>
-
-      {mock && clauses[r.rule_id] && (
-        <blockquote lang="en" className="mt-4 border-l-2 pl-3 text-sm">
-          “{clauses[r.rule_id]}”
-        </blockquote>
-      )}
+      <div className="explanation">
+        {explanation.split(/“([^”]+)”/).map((part, n) =>
+          n % 2 ? (
+            <blockquote key={n} lang="en">
+              “{part}”
+            </blockquote>
+          ) : (
+            part.trim() && <p key={n}>{part.trim()}</p>
+          ),
+        )}
+      </div>
       <Source c={r.citation} hi={hi} />
+      {r.outlook.length > 0 && <Rises outlook={r.outlook} hi={hi} />}
       <button onClick={share} className="mt-2 w-full bg-white">
         <Copy />
         {copied === "ok"
@@ -404,6 +409,55 @@ function Verdict({
         </p>
       )}
     </article>
+  );
+}
+const roman = ["", "I", "II", "III", "IV"];
+const verdictIcon = {
+  allowed: CircleCheck,
+  not_allowed: Ban,
+  check_exemptions: TriangleAlert,
+};
+function Rises({ outlook, hi }: { outlook: Outlook[]; hi: boolean }) {
+  const word = {
+    allowed: hi ? "अनुमति" : "Allowed",
+    not_allowed: hi ? "अनुमति नहीं" : "Not allowed",
+    check_exemptions: hi ? "जाँचें" : "Check",
+  };
+  return (
+    <div className="rises">
+      <h3>{hi ? "GRAP बढ़ने पर" : "If GRAP rises"}</h3>
+      <ul>
+        {outlook.map((o) => {
+          const Icon = verdictIcon[o.verdict];
+          return (
+            <li key={o.stage}>
+              <a
+                className={"chip " + o.verdict}
+                data-outlook={o.verdict}
+                href={o.citation.url + "#page=" + o.citation.page}
+                target="_blank"
+                rel="noreferrer"
+                title={
+                  o.citation.order_no +
+                  " · " +
+                  (hi ? "पृ. " : "p. ") +
+                  o.citation.page
+                }
+              >
+                <Icon />
+                <span>
+                  {hi ? "चरण" : "Stage"} {roman[o.stage]}
+                </span>
+                <b>{word[o.verdict]}</b>
+                <small>
+                  {hi ? "पृ." : "p."} {o.citation.page}
+                </small>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 const topics = [Car, School, HardHat, Languages];
@@ -594,31 +648,82 @@ const fields = {
     },
   },
 } satisfies {
-  [K in Exclude<keyof Vehicle, "essential_goods">]: {
+  [K in "vehicle_type" | "fuel" | "bs_norm" | "district"]: {
     label: string[];
     options: Record<Vehicle[K], string[]>;
   };
 };
 const keys = Object.keys(fields) as (keyof typeof fields)[];
+// Shown only for goods vehicles; "" = not sure, so the field is left out of the request.
+const truck = {
+  goods_class: {
+    label: ["Truck size", "ट्रक का आकार"],
+    options: {
+      "": ["Not sure", "पता नहीं"],
+      LGV: ["Light (LGV)", "हल्का (LGV)"],
+      MGV: ["Medium (MGV)", "मध्यम (MGV)"],
+      HGV: ["Heavy (HGV)", "भारी (HGV)"],
+    },
+  },
+  registered_in: {
+    label: ["Registered in", "पंजीकरण"],
+    options: {
+      "": ["Not sure", "पता नहीं"],
+      delhi: ["Delhi", "दिल्ली"],
+      outside: ["Outside Delhi", "दिल्ली के बाहर"],
+    },
+  },
+} satisfies {
+  [K in "goods_class" | "registered_in"]: {
+    label: string[];
+    options: Record<"" | NonNullable<Vehicle[K]>, string[]>;
+  };
+};
+const truckKeys = Object.keys(truck) as (keyof typeof truck)[];
+const interstate = ["Inter-city / inter-state bus", "अंतर-शहर / अंतर-राज्य बस"];
+/** Optional fields that would decide the verdict: named in the explanation, or unknown while a higher stage says "check". */
+function undecided(r: Result, v: Vehicle) {
+  const named = (
+    ["goods_class", "registered_in", "interstate_bus"] as const
+  ).filter((f) => r.explanation.includes(f));
+  const ahead =
+    v.vehicle_type === "goods" &&
+    r.outlook.some((o) => o.verdict === "check_exemptions")
+      ? truckKeys.filter((f) => !v[f])
+      : [];
+  return [...new Set([...named, ...ahead])];
+}
+function request(v: Vehicle): Vehicle {
+  const { goods_class, registered_in, interstate_bus, ...base } = v;
+  if (v.vehicle_type === "goods")
+    return {
+      ...base,
+      ...(goods_class && { goods_class }),
+      ...(registered_in && { registered_in }),
+    };
+  if (v.vehicle_type === "bus")
+    return { ...base, interstate_bus: !!interstate_bus };
+  return base;
+}
 function VehicleCheck({ hi }: { hi: boolean }) {
   const [v, set] = useState<Vehicle>({
     vehicle_type: "taxi",
     fuel: "diesel",
     bs_norm: "BS-IV",
     district: "Gautam Budh Nagar",
-    essential_goods: false,
   });
   const [result, show] = useState<Result>();
+  const [missing, setMissing] = useState<string[]>([]);
   const [busy, wait] = useState(false);
   const [error, fail] = useState(false);
   const i = hi ? 1 : 0;
-  const goods = hi ? "आवश्यक सामान ले जा रहे हैं" : "Carrying essential goods";
   async function submit() {
     wait(true);
     fail(false);
     try {
-      const r = await check(v);
+      const r = await check(request(v));
       if (!r.citation?.url) throw Error("Missing citation");
+      setMissing(undecided(r, v));
       show(r);
     } catch {
       fail(true);
@@ -631,7 +736,13 @@ function VehicleCheck({ hi }: { hi: boolean }) {
       const options: Record<string, string[]> = fields[k].options;
       return options[v[k]][i];
     });
-    if (v.essential_goods) details.push(goods);
+    if (v.vehicle_type === "goods")
+      for (const k of truckKeys) {
+        const options: Record<string, string[]> = truck[k].options;
+        if (v[k]) details.push(options[v[k]!][i]);
+      }
+    if (v.vehicle_type === "bus" && v.interstate_bus)
+      details.push(interstate[i]);
     const summary = details.join(" · ");
     return (
       <section aria-live="polite">
@@ -670,7 +781,6 @@ function VehicleCheck({ hi }: { hi: boolean }) {
                 set({
                   ...v,
                   [k]: e.target.value,
-                  ...(k === "vehicle_type" ? { essential_goods: false } : {}),
                 })
               }
             >
@@ -682,15 +792,51 @@ function VehicleCheck({ hi }: { hi: boolean }) {
             </select>
           </label>
         ))}
-        <label className="col-span-2 flex min-h-12 items-center justify-between gap-2">
-          {goods}
-          <input
-            type="checkbox"
-            role="switch"
-            checked={v.essential_goods}
-            onChange={(e) => set({ ...v, essential_goods: e.target.checked })}
-          />
-        </label>
+        {v.vehicle_type === "goods" &&
+          truckKeys.map((k) => (
+            <label key={k} className="text-sm font-medium">
+              {truck[k].label[i]}
+              <select
+                name={k}
+                value={v[k] ?? ""}
+                aria-invalid={missing.includes(k) && !v[k]}
+                onChange={(e) =>
+                  set({ ...v, [k]: e.target.value || undefined })
+                }
+              >
+                {Object.entries(truck[k].options).map(([value, names]) => (
+                  <option key={value} value={value}>
+                    {names[i]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        {v.vehicle_type === "bus" && (
+          <label className="col-span-2 flex min-h-12 items-center justify-between gap-2">
+            {interstate[i]}
+            <input
+              type="checkbox"
+              role="switch"
+              name="interstate_bus"
+              checked={!!v.interstate_bus}
+              onChange={(e) => set({ ...v, interstate_bus: e.target.checked })}
+            />
+          </label>
+        )}
+        {missing.length > 0 && (
+          <p className="hint col-span-2" role="note">
+            <TriangleAlert />
+            {(hi ? "पक्के जवाब के लिए चुनें: " : "For a definite answer, choose ") +
+              missing
+                .map((f) =>
+                  f === "interstate_bus"
+                    ? interstate[i]
+                    : truck[f as keyof typeof truck].label[i],
+                )
+                .join(hi ? " और " : " and ")}
+          </p>
+        )}
         <button className="primary col-span-2 min-h-12">
           <Car />
           {busy

@@ -172,40 +172,125 @@ try {
   );
 
   await click("Check my vehicle");
-
+  assert.equal(
+    await page.getByRole("switch").count(),
+    0,
+    "no essential-goods toggle",
+  );
   await shot("form");
-  for (const verdict of ["allowed", "not_allowed", "check_exemptions"]) {
-    if (verdict !== "allowed") await click("Edit");
-    if (verdict === "not_allowed") {
-      for (const [name, value] of Object.entries({
-        vehicle_type: "goods",
-        bs_norm: "BS-III",
-        district: "Delhi",
-      }))
-        await page.locator("select[name=" + name + "]").selectOption(value);
-    }
-    if (verdict === "check_exemptions") await page.getByRole("switch").check();
+  const choose = async (fields) => {
+    for (const [name, value] of Object.entries(fields))
+      await page.locator("select[name=" + name + "]").selectOption(value);
+  };
+  const chips = () =>
+    page
+      .locator("[data-outlook]")
+      .evaluateAll((nodes) =>
+        nodes.map(
+          (a) =>
+            a.dataset.outlook + "@" + a.getAttribute("href").split("#page=")[1],
+        ),
+      );
+  const run = async (fields, verdict, outlook, text, name) => {
+    await choose(fields);
     await click("Check vehicle");
     await visible("[data-verdict=" + verdict + "] a");
-
-    await visible("[data-verdict] blockquote");
-    await shot(verdict);
+    assert.deepEqual(await chips(), outlook);
+    const card = await page.locator("[data-verdict]").innerText();
+    assert.ok(card.includes(text), "missing: " + text);
+    if (name === "vehicle-outlook")
+      await page
+        .locator(".rises")
+        .evaluate((el) => el.scrollIntoView({ block: "end" }));
+    if (name) await shot(name);
     await click("Share");
     await page.getByText("Copied", { exact: true }).waitFor();
     const summary = await page.evaluate(() => navigator.clipboard.readText());
     assert.ok(
       summary.includes("Demo") &&
         summary.includes(verdict.replaceAll("_", " ").toUpperCase()) &&
-        summary.includes("DEMO-02"),
+        summary.includes("Direction No. 104"),
     );
-  }
-  console.log(
-    "Vehicle form, clause and clipboard summary passed for all verdicts",
+    await click("Edit");
+  };
+  // a) BS-IV diesel car in Delhi: allowed at Stage II, not allowed from Stage III (p24)
+  await run(
+    {
+      vehicle_type: "car",
+      fuel: "diesel",
+      bs_norm: "BS-IV",
+      district: "Delhi",
+    },
+    "allowed",
+    ["not_allowed@24", "not_allowed@24"],
+    "If Stage 3 is invoked",
+    null,
   );
+  await click("Check vehicle");
+  await visible("[data-verdict] blockquote");
+  assert.equal(await page.locator("[data-verdict] blockquote").count(), 1);
+  await shot("allowed");
+  await click("Edit");
+  // b) BS-VI diesel car: allowed at every stage
+  await run(
+    { bs_norm: "BS-VI" },
+    "allowed",
+    ["allowed@14", "allowed@14"],
+    "No GRAP restriction applies to this vehicle at any stage",
+    null,
+  );
+  // goods vehicle: truck fields appear, no bus toggle; unknown size leaves Stage III/IV undecided
+  await choose({ vehicle_type: "goods", bs_norm: "BS-IV" });
+  for (const name of ["goods_class", "registered_in"])
+    await visible("select[name=" + name + "]");
+  assert.equal(await page.getByRole("switch").count(), 0);
+  await run(
+    {},
+    "allowed",
+    ["check_exemptions@24", "check_exemptions@27"],
+    "If GRAP rises",
+    "check_exemptions",
+  );
+  await visible(".hint");
+  const hint = await page.locator(".hint").innerText();
+  assert.ok(
+    hint.includes("Truck size") && hint.includes("Registered in"),
+    hint,
+  );
+  console.log("Goods fields and missing-field hint: " + hint);
+  // c) outside-registered BS-IV diesel HGV entering Delhi: allowed until Stage IV (p27)
+  await run(
+    { goods_class: "HGV", registered_in: "outside" },
+    "allowed",
+    ["allowed@14", "not_allowed@27"],
+    "If Stage 4 is invoked",
+    "vehicle-outlook",
+  );
+  assert.equal(await page.locator(".hint").count(), 0);
+  // d) inter-state BS-IV diesel bus: not allowed (p17)
+  await choose({ vehicle_type: "bus" });
+  assert.equal(await page.locator("select[name=goods_class]").count(), 0);
+  await page
+    .getByRole("switch", { name: "Inter-city / inter-state bus" })
+    .check();
+  await run(
+    {},
+    "not_allowed",
+    ["not_allowed@17", "not_allowed@17"],
+    "Do not permit inter-city/ inter-state buses",
+    "not_allowed",
+  );
+  console.log(
+    "Mocks a-d: verdicts, outlook chips, citation pages and clipboard passed",
+  );
+  await click("Check vehicle");
   await click("हिं");
-  await page.getByText("छूट जाँचें", { exact: true }).waitFor();
-  await visible("[data-verdict] h2");
+  await page.getByText("अनुमति नहीं है", { exact: true }).waitFor();
+  await page.getByText("GRAP बढ़ने पर", { exact: true }).waitFor();
+  await visible("[data-verdict] .rises a");
+  assert.match(await page.locator("[data-outlook]").first().innerText(), /चरण/);
   await shot("vehicle");
+  console.log("390px | Hindi verdict card and outlook chips passed");
 
   await page.setViewportSize({ width: 1280, height: 844 });
   await click("EN");
@@ -221,7 +306,7 @@ try {
   console.log("1280px | separate stage panel and aligned composer passed");
   assert.deepEqual(errors, []);
   console.log(
-    "390px | allowed, not_allowed, check_exemptions and language toggle passed",
+    "390px | no console errors across chat, vehicle and desktop views",
   );
 } finally {
   await browser.close();
