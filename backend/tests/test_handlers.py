@@ -35,7 +35,7 @@ def test_ask_keys():
 
 def test_vehicle_keys():
     data = body_of(vehicle(event("/vehicle-check", VEHICLE), None))
-    assert set(data) == {"verdict", "stage", "rule_id", "explanation", "explanation_hi", "citation"}
+    assert set(data) == {"verdict", "stage", "rule_id", "explanation", "explanation_hi", "citation", "outlook"}
     assert data["verdict"] in {"allowed", "not_allowed", "check_exemptions"}
     assert set(data["citation"]) == CITATION_KEYS
 

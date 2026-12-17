@@ -106,17 +106,26 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     if body.get("essential_goods"):
         explanation += " " + NO_ESSENTIAL_EN
         explanation_hi += " " + NO_ESSENTIAL_HI
-    order = DATA["order"]
-    top = rules[0] if rules else None  # none only when no stage is invoked
+    url = pdf_url(DATA["order"]["file"])
+    # what if the stage rises: same engine, every stage above today's
+    outlook = [{"stage": s, "verdict": v, **cite(r, url)}
+               for s in range(stage + 1, 5) for v, r, _ in [decide(body, s)]]
     log.info(json.dumps({"vehicle": body, "stage": stage, "verdict": verdict,
-                         "rules": [r["rule_id"] for r in rules], "missing": missing}, ensure_ascii=False))
+                         "rules": [r["rule_id"] for r in rules], "missing": missing,
+                         "outlook": [o["verdict"] for o in outlook]}, ensure_ascii=False))
     return respond({
         "verdict": verdict,
         "stage": stage,
-        "rule_id": top["rule_id"] if top else "NONE",
+        **cite(rules, url),
         "explanation": explanation,
         "explanation_hi": explanation_hi,
-        "citation": {"order_no": order["order_no"], "date": order["date"], "title": order["title"],
-                     "page": top["source"]["page"] if top else DATA["general"]["page"],
-                     "url": pdf_url(order["file"])},
+        "outlook": outlook,
     })
+
+
+def cite(rules: list[dict[str, Any]], url: str) -> dict[str, Any]:
+    """rule_id + citation of the deciding rule (no rule: the schedule's general clause)."""
+    order, top = DATA["order"], rules[0] if rules else None
+    return {"rule_id": top["rule_id"] if top else "NONE",
+            "citation": {"order_no": order["order_no"], "date": order["date"], "title": order["title"],
+                         "page": top["source"]["page"] if top else DATA["general"]["page"], "url": url}}

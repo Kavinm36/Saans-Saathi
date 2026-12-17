@@ -209,3 +209,37 @@ def test_invalid_optional_fields_are_400(extra, monkeypatch):
 def test_optional_null_means_unknown(monkeypatch):
     data = call(GOODS | {"goods_class": None, "registered_in": None, "interstate_bus": None}, 3, monkeypatch)[1]
     assert data["verdict"] == "check_exemptions"
+
+
+def outlook(body, stage, monkeypatch):
+    data = call(body, stage, monkeypatch, llm_text="This vehicle is fully allowed at every stage.")[1]
+    return data["verdict"], {o["stage"]: (o["verdict"], o["rule_id"], o["citation"]["page"]) for o in data["outlook"]}
+
+
+def test_outlook_bs4_diesel_car(monkeypatch):
+    today, ahead = outlook(vehicle(), 2, monkeypatch)
+    assert today == "allowed"
+    assert ahead == {3: ("not_allowed", "S3-VEH-02", 24), 4: ("not_allowed", "S3-VEH-02", 24)}
+
+
+def test_outlook_bs6_diesel_car(monkeypatch):
+    today, ahead = outlook(vehicle(bs_norm="BS-VI"), 1, monkeypatch)
+    assert today == "allowed" and set(ahead) == {2, 3, 4}
+    assert all(verdict == "allowed" for verdict, _, _ in ahead.values())
+
+
+def test_outlook_outside_hgv(monkeypatch):
+    truck = GOODS | {"goods_class": "HGV", "registered_in": "outside"}
+    today, ahead = outlook(truck, 2, monkeypatch)
+    assert today == "allowed"
+    assert ahead[3][0] == "allowed"
+    assert ahead[4] == ("not_allowed", "S4-VEH-01A", 27)
+
+
+@pytest.mark.parametrize("stage", [1, 2, 3, 4])
+def test_outlook_covers_every_higher_stage(stage, monkeypatch):
+    data = call(vehicle(), stage, monkeypatch)[1]
+    assert [o["stage"] for o in data["outlook"]] == list(range(stage + 1, 5))
+    for o in data["outlook"]:
+        assert set(o) == {"stage", "verdict", "rule_id", "citation"}
+        assert o["verdict"] == app.decide(vehicle(), o["stage"])[0]

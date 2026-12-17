@@ -94,7 +94,9 @@ truck and bus rules definite; when one is needed but missing, the verdict is `ch
 explanation names the field. `essential_goods` never changes the verdict (the revised schedule has no such
 exemption); when true, the explanation adds that note.
 Response: `{ "verdict": "allowed|not_allowed|check_exemptions", "stage": 3, "rule_id": "S3-..",
- "explanation": "...", "explanation_hi": "...", "citation": { ... } }`
+ "explanation": "...", "explanation_hi": "...", "citation": { ... },
+ "outlook": [ { "stage": 4, "verdict": "allowed|not_allowed|check_exemptions", "rule_id": "S4-..", "citation": { ... } } ] }`
+`outlook` = what the same rules engine says at every stage above the current one (empty at Stage IV).
 ### POST /feedback
 `{ "question": "...", "answer_id": "...", "helpful": true }`
 
