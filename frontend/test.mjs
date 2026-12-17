@@ -34,10 +34,61 @@ try {
   await page.getByText("GRAP Stage II").waitFor();
   await page.evaluate(() => document.fonts.ready);
   const shot = (name) =>
-    page.screenshot({ path: ".screenshots/" + name + ".png", fullPage: true });
+    page.screenshot({ path: ".screenshots/" + name + ".png", fullPage: false });
 
+  await shot("explainer");
+  assert.equal(await page.locator("details[open] p").count(), 3);
+  await click("What is GRAP?");
+  await click("हिं");
+  await click("GRAP क्या है?");
+  await shot("explainer-hi");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator(".banner[aria-busy=true]").waitFor();
+  await page.getByText("GRAP Stage II").waitFor();
+  assert.equal(await page.locator("details").count(), 0);
+  await page.context().setOffline(true);
+  await page.getByText(/You’re offline/).waitFor();
+  await page.context().setOffline(false);
+  await page.getByText(/You’re offline/).waitFor({ state: "hidden" });
+  console.log("Bilingual first visit, reload and offline recovery passed");
   await shot("home");
+  const ratios = await page.locator(".aqi").evaluate((el) => {
+    const l = (rgb) =>
+      rgb
+        .match(/\d+/g)
+        .map((n) => n / 255)
+        .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const old = el.dataset.category;
+    const values = [
+      "Good",
+      "Satisfactory",
+      "Moderate",
+      "Poor",
+      "Very Poor",
+      "Severe",
+    ].map((category) => {
+      el.dataset.category = category;
+      const style = document.defaultView.getComputedStyle(el);
+      const a = l(style.color),
+        b = l(style.backgroundColor);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    el.dataset.category = old;
+    return values;
+  });
+  assert.ok(ratios.every((n) => n >= 4.5));
+  console.log(
+    "AQI contrast ratios:",
+    ratios.map((n) => n.toFixed(2)).join(", "),
+  );
+
   for (const [i, mode] of ["rules", "rag", "rag", "rag"].entries()) {
+    if (i) {
+      assert.equal(await page.locator(".suggestion").count(), 0);
+      await click("Suggestions");
+    }
+    assert.equal(await page.locator(".suggestion").count(), 4);
     await page.locator(".suggestion").nth(i).click();
 
     await page.locator("[data-mode]").nth(i).waitFor();
@@ -46,6 +97,16 @@ try {
       mode,
     );
   }
+  const ids = await page
+    .locator("[data-mode]")
+    .evaluateAll((nodes) => nodes.map((n) => n.dataset.answerId));
+  assert.equal(new Set(ids).size, 4);
+  for (const id of ids)
+    assert.match(
+      id,
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+  console.log("Stage skeleton and four distinct mock answer UUIDs passed");
   await page
     .getByRole("button", { name: "Helpful", exact: true })
     .first()
@@ -71,7 +132,28 @@ try {
   console.log(
     "390px | Stage II | rules, rag, declined, Hindi and citations passed",
   );
+
+  assert.equal(await page.locator("[data-mode]").count(), 5);
+  await page.waitForFunction(
+    () =>
+      document.querySelector("[data-mode=declined]").getBoundingClientRect()
+        .bottom <= document.querySelector("#dock").getBoundingClientRect().top,
+  );
+  const bottom = async () =>
+    page
+      .locator("#dock form")
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+  const y = await bottom();
+  assert.ok(y >= 832 && y <= 844);
   await shot("ask");
+  await page.locator("#root").evaluate((el) => (el.scrollTop = 0));
+  assert.equal(await bottom(), y);
+  console.log(
+    "390x844 | 5 answers, newest visible, composer bottom at " +
+      y +
+      "px before and after scrolling",
+  );
+
   await click("Check my vehicle");
 
   await shot("form");

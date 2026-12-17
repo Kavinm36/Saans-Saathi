@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -42,6 +43,86 @@ function date(value: string, hi: boolean) {
     { day: "numeric", month: "short", year: "numeric" },
   );
 }
+
+const categories: Record<string, string> = {
+  Good: "अच्छा",
+  Satisfactory: "संतोषजनक",
+  Moderate: "मध्यम",
+  Poor: "खराब",
+  "Very Poor": "बहुत खराब",
+  Severe: "गंभीर",
+};
+function Explainer({ hi }: { hi: boolean }) {
+  const [first] = useState(() => {
+    try {
+      return !localStorage.getItem("grap-seen");
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("grap-seen", "1");
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }, []);
+  if (!first) return null;
+  return (
+    <details open className="mb-3 text-sm">
+      <summary className="cursor-pointer py-3 font-semibold">
+        {hi ? "GRAP क्या है?" : "What is GRAP?"}
+      </summary>
+      {hi ? (
+        <>
+          <p>GRAP दिल्ली-एनसीआर में प्रदूषण घटाने की योजना है।</p>
+          <p>लागू चरण CAQM के आदेश से तय होता है।</p>
+          <p>हर चरण में पिछले चरणों के नियम भी लागू रहते हैं।</p>
+        </>
+      ) : (
+        <>
+          <p>GRAP is Delhi-NCR’s plan to cut air pollution.</p>
+          <p>CAQM orders set the active stage.</p>
+          <p>Each stage keeps the earlier rules in force.</p>
+        </>
+      )}
+    </details>
+  );
+}
+function Network({ hi }: { hi: boolean }) {
+  const [online, set] = useState(navigator.onLine);
+  const [slow, count] = useState(0);
+  useEffect(() => {
+    const update = () => set(navigator.onLine);
+    const start = () => count((n) => n + 1);
+    const stop = () => count((n) => Math.max(0, n - 1));
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    window.addEventListener("slow-start", start);
+    window.addEventListener("slow-end", stop);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+      window.removeEventListener("slow-start", start);
+      window.removeEventListener("slow-end", stop);
+    };
+  }, []);
+  if (online && !slow) return null;
+  return (
+    <p
+      role="status"
+      className="fixed inset-x-0 top-0 z-10 bg-amber-100 p-2 text-center text-sm text-amber-950"
+    >
+      {online
+        ? hi
+          ? "कनेक्शन धीमा है। कृपया प्रतीक्षा करें।"
+          : "Slow connection. Still waiting for a response."
+        : hi
+          ? "आप ऑफ़लाइन हैं। जानकारी पुरानी हो सकती है।"
+          : "You’re offline. Information may be out of date."}
+    </p>
+  );
+}
 function Banner({ hi }: { hi: boolean }) {
   const [data, set] = useState<Status>();
   const [error, fail] = useState(false);
@@ -53,11 +134,30 @@ function Banner({ hi }: { hi: boolean }) {
     const timer = setInterval(() => tick(Date.now()), 60000);
     return () => clearInterval(timer);
   }, []);
+
+  if (error)
+    return (
+      <p role="alert">
+        {hi ? "स्थिति उपलब्ध नहीं है" : "Status unavailable"}{" "}
+        <button className="underline" onClick={() => location.reload()}>
+          {hi ? "फिर कोशिश करें" : "Retry"}
+        </button>
+      </p>
+    );
   if (!data)
     return (
-      <p role="status">
-        {error ? (hi ? "स्थिति उपलब्ध नहीं है" : "Status unavailable") : "…"}
-      </p>
+      <section
+        aria-busy="true"
+        role="status"
+        className="banner h-52 bg-slate-200 p-4"
+      >
+        <span className="sr-only">
+          {hi ? "स्थिति लोड हो रही है" : "Loading status"}
+        </span>
+        {["w-1/3", "w-2/3", "w-1/2", "w-full"].map((w) => (
+          <div key={w} className={w + " mb-5 h-6 rounded bg-white/70"} />
+        ))}
+      </section>
     );
   const { stage, since, order_no, order_url, aqi, trend } = data;
   const Trend = {
@@ -108,8 +208,10 @@ function Banner({ hi }: { hi: boolean }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-1 bg-white/55 px-4 py-3 text-sm">
         <strong className="flex items-center gap-1">
-          AQI {aqi.value} <Trend aria-label={trend} /> ·{" "}
-          {hi && aqi.category === "Very Poor" ? "बहुत खराब" : aqi.category}
+          AQI {aqi.value} <Trend aria-label={trend} />
+          <span className="aqi" data-category={aqi.category}>
+            {hi ? (categories[aqi.category] ?? aqi.category) : aqi.category}
+          </span>
         </strong>
         <span>
           {hi ? mins + " मिनट पहले अपडेट" : "Updated " + mins + " min ago"}
@@ -133,8 +235,8 @@ function Source({ c, hi }: { c: Citation; hi: boolean }) {
   );
 }
 
-type Turn = { a: Answer; question: string; id: string };
-function Reply({ a, question, id }: Turn) {
+type Turn = { a: Answer; question: string };
+function Reply({ a, question }: Turn) {
   const [vote, setVote] = useState<boolean>();
   const [saving, save] = useState(false);
   const [failed, fail] = useState(false);
@@ -142,7 +244,7 @@ function Reply({ a, question, id }: Turn) {
     save(true);
     fail(false);
     try {
-      await feedback(question, id, helpful);
+      await feedback(question, a.answer_id, helpful);
       setVote(helpful);
     } catch {
       fail(true);
@@ -158,7 +260,7 @@ function Reply({ a, question, id }: Turn) {
     declined: hi ? "पक्का नहीं — आदेश पढ़ें" : "Not sure — read the order",
   };
   return (
-    <article lang={a.lang} data-mode={a.mode}>
+    <article lang={a.lang} data-mode={a.mode} data-answer-id={a.answer_id}>
       <strong className={"badge " + a.mode}>{labels[a.mode]}</strong>
       <p className="mt-2">{a.citations.length ? a.answer : labels.declined}</p>
       {a.citations.map((c, i) => (
@@ -280,18 +382,20 @@ const questions = [
   "Is construction allowed?",
   "क्या आज निर्माण कार्य की अनुमति है?",
 ];
-function Chat({ hi }: { hi: boolean }) {
+function Chat({ hi, active }: { hi: boolean; active: boolean }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
+  const [expanded, expand] = useState(false);
+  const started = !!(turns.length || pending || error);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (pending || turns.length || error)
-      end.current?.scrollIntoView({ block: "nearest" });
-  }, [pending, turns, error]);
+    if (active && started) end.current?.scrollIntoView({ block: "end" });
+  }, [pending, turns, error, active, started]);
   async function send(question: string) {
     if (!question || pending) return;
+    expand(false);
     setPending(question);
     setInput("");
     setError("");
@@ -299,42 +403,42 @@ function Chat({ hi }: { hi: boolean }) {
       const a = await ask(question);
       if (!a.citations?.length && a.mode !== "declined")
         throw Error("No citation");
-      setTurns((old) => [
-        ...old,
-        {
-          question,
-          a,
-          id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
-        },
-      ]);
+      setTurns((old) => [...old, { question, a }]);
     } catch {
       setError(question);
     } finally {
       setPending("");
     }
   }
+  const chips = (
+    <div className="flex flex-wrap gap-2">
+      {questions.map((q, i) => (
+        <button
+          className="suggestion"
+          lang={i === 3 ? "hi" : "en"}
+          key={q}
+          disabled={!!pending}
+          onClick={() => send(q)}
+        >
+          {q}
+        </button>
+      ))}
+    </div>
+  );
   const placeholder = hi ? "GRAP के बारे में पूछें" : "Ask about GRAP rules";
   return (
     <>
-      <h2 className="mt-6 mb-3">
-        {hi ? "आज क्या अनुमति है?" : "What’s allowed today?"}
-      </h2>
-      <div className="flex flex-wrap gap-2">
-        {questions.map((q, i) => (
-          <button
-            className="suggestion"
-            lang={i === 3 ? "hi" : "en"}
-            key={q}
-            disabled={!!pending}
-            onClick={() => send(q)}
-          >
-            {q}
-          </button>
-        ))}
-      </div>
+      {!started && (
+        <>
+          <h2 className="my-3">
+            {hi ? "आज क्या अनुमति है?" : "What’s allowed today?"}
+          </h2>
+          {chips}
+        </>
+      )}{" "}
       <div aria-live="polite">
         {turns.map((t) => (
-          <div key={t.id}>
+          <div key={t.a.answer_id}>
             <p className="bubble" lang={t.a.lang}>
               {t.question}
             </p>
@@ -361,30 +465,51 @@ function Chat({ hi }: { hi: boolean }) {
           </div>
         )}
       </div>
-      <div ref={end} className="sticky bottom-0 bg-[#f6f8f8] pt-5 pb-2">
-        <form
-          className="flex gap-2 rounded-2xl border border-[#adc4c2] bg-white p-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(input.trim());
-          }}
-        >
-          <input
-            className="min-w-0 flex-1 rounded-xl px-3"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            aria-label={placeholder}
-            placeholder={placeholder}
-          />
-          <button
-            className="primary"
-            aria-label={hi ? "भेजें" : "Send"}
-            disabled={!!pending || !input.trim()}
-          >
-            <Send />
-          </button>
-        </form>
-      </div>
+      <div ref={end} className="h-3" />
+      {active &&
+        createPortal(
+          <div className="composer mx-auto max-w-xl px-4">
+            {started && (
+              <>
+                <button
+                  className="text-sm text-[#075e55]"
+                  aria-expanded={expanded}
+                  onClick={() => expand(!expanded)}
+                >
+                  {hi ? "सुझाव" : "Suggestions"}
+                </button>
+                {expanded && (
+                  <div className="max-h-[30dvh] overflow-auto pb-2">
+                    {chips}
+                  </div>
+                )}
+              </>
+            )}
+            <form
+              className="flex gap-2 rounded-2xl border border-[#adc4c2] bg-white p-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(input.trim());
+              }}
+            >
+              <input
+                className="min-w-0 flex-1 rounded-xl px-3"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                aria-label={placeholder}
+                placeholder={placeholder}
+              />
+              <button
+                className="primary"
+                aria-label={hi ? "भेजें" : "Send"}
+                disabled={!!pending || !input.trim()}
+              >
+                <Send />
+              </button>
+            </form>
+          </div>,
+          document.getElementById("dock")!,
+        )}
     </>
   );
 }
@@ -588,8 +713,9 @@ function App() {
           {hi ? "नमूना डेटा · वास्तविक आदेश नहीं" : "Demo data · Sample orders only"}
         </p>
       )}
+      <Network hi={hi} />
       <Banner hi={hi} />
-      <nav className="my-4 grid grid-cols-[2fr_3fr]">
+      <nav className="mt-2 mb-3 grid grid-cols-[2fr_3fr]">
         <button aria-pressed={!vehicle} onClick={() => select(false)}>
           <MessageCircle />
           {hi ? "पूछें" : "Ask"}
@@ -600,7 +726,8 @@ function App() {
         </button>
       </nav>
       <div hidden={vehicle}>
-        <Chat hi={hi} />
+        <Explainer hi={hi} />
+        <Chat hi={hi} active={!vehicle} />
       </div>
       <div hidden={!vehicle}>
         <VehicleCheck hi={hi} />

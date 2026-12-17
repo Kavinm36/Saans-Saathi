@@ -215,3 +215,55 @@ select {
   height: 28px;
   flex-shrink: 0;
 }
+
+body {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#root {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#dock {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+}
+.composer {
+  border-top: 1px solid #d3dfde;
+  padding-block: 4px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+:lang(hi) {
+  font-family: "Noto Sans Devanagari Variable", "Inter Variable", sans-serif;
+}
+
+.aqi {
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: #000;
+  background: white;
+}
+.aqi[data-category="Good"] {
+  background: #00b050;
+}
+.aqi[data-category="Satisfactory"] {
+  background: #92d050;
+}
+.aqi[data-category="Moderate"] {
+  background: #ffff00;
+}
+.aqi[data-category="Poor"] {
+  background: #ff9900;
+}
+.aqi[data-category="Very Poor"] {
+  background: #ff0000;
+}
+.aqi[data-category="Severe"] {
+  background: #c00000;
+  color: white;
+}

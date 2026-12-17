@@ -78,7 +78,7 @@ docs/                      # PLAN.md, SOURCES.md, PROMPTS.md, EVAL_QUESTIONS.md,
 Request: `{ "question": "क्या आज BS-IV डीज़ल कार चला सकते हैं?", "lang": "auto" }`
 Response:
 ```json
-{ "answer": "...", "lang": "hi", "mode": "rag",
+{ "answer_id": "<uuid>", "answer": "...", "lang": "hi", "mode": "rag",
   "citations": [ { "order_no": "...", "date": "2026-11-06", "title": "...", "page": 3, "url": "..." } ],
   "stage": { "stage": 3, "since": "2026-11-06" },
   "disclaimer": "Not legal advice. Official CAQM orders prevail." }

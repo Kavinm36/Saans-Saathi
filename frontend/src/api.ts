@@ -20,6 +20,7 @@ export type Citation = {
   url: string;
 };
 export type Answer = {
+  answer_id: string;
   answer: string;
   lang: Lang;
   mode: "rules" | "rag" | "declined";
@@ -62,22 +63,33 @@ const citation = { ...order, page: 1 };
 async function request<T>(path: string, body?: object): Promise<T> {
   const base = import.meta.env.VITE_API_URL?.replace(/\/$/, "");
   if (!base) throw Error("Missing API URL");
-  const response = await fetch(
-    base + path,
-    body
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : {},
-  );
-  if (!response.ok) throw Error(String(response.status));
-  return path === "/feedback" ? (undefined as T) : response.json();
+  let delayed = false;
+  const slow = setTimeout(() => {
+    delayed = true;
+    window.dispatchEvent(new Event("slow-start"));
+  }, 3000);
+  try {
+    const response = await fetch(
+      base + path,
+      body
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        : {},
+    );
+    if (!response.ok) throw Error(String(response.status));
+    return path === "/feedback" ? (undefined as T) : await response.json();
+  } finally {
+    clearTimeout(slow);
+    if (delayed) window.dispatchEvent(new Event("slow-end"));
+  }
 }
 const delay = () => new Promise((resolve) => setTimeout(resolve, 400));
 export async function status(): Promise<Status> {
   if (!mock) return request("/status");
+  await delay();
   return {
     ...stage,
     stage_name: "Very Poor",
@@ -92,12 +104,25 @@ export async function status(): Promise<Status> {
     trend: "rising",
   };
 }
+// Phones on a LAN over HTTP may only expose getRandomValues.
+function mockAnswerId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(
+    bytes,
+    (b, i) =>
+      ([4, 6, 8, 10].includes(i) ? "-" : "") + b.toString(16).padStart(2, "0"),
+  ).join("");
+}
 export async function ask(question: string): Promise<Answer> {
   if (!mock) return request("/ask", { question, lang: "auto" });
   await delay();
   const hi = /[\u0900-\u097f]/.test(question);
   const reply = (mode: Answer["mode"], en: string, hindi: string): Answer => ({
     mode,
+    answer_id: mockAnswerId(),
     answer: hi ? hindi : en,
     lang: hi ? "hi" : "en",
     citations: [citation],
