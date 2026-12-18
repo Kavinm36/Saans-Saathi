@@ -71,9 +71,13 @@ docs/                      # PLAN.md, SOURCES.md, PROMPTS.md, EVAL_QUESTIONS.md,
 ```json
 { "stage": 3, "stage_name": "Severe", "since": "2026-11-06", "order_no": "...",
   "order_url": "https://<bucket>/raw/<file>.pdf",
+  "latest_order_no": "...", "latest_order_date": "2026-11-17",
   "aqi": { "value": 412, "category": "Severe", "updated_at": "2026-12-17T10:00:00+05:30", "station_count": 38 },
   "trend": "rising" }
 ```
+`since` + `order_no` + `order_url` = the order that invoked the stage in force; `latest_order_no` +
+`latest_order_date` = the newest CAQM order (e.g. a revocation that keeps this stage). Banner:
+"In force since 2 Nov 2026 · latest order 17 Nov 2026".
 `aqi` is `null` until the first reading is stored. After that a failed fetch keeps the last good reading.
 ### POST /ask
 Request: `{ "question": "क्या आज BS-IV डीज़ल कार चला सकते हैं?", "lang": "auto" }`

@@ -204,7 +204,8 @@ function Banner({ hi }: { hi: boolean }) {
         ))}
       </section>
     );
-  const { stage, since, order_no, order_url, aqi, trend } = data;
+  const { stage, since, order_no, order_url, latest_order_date, aqi, trend } =
+    data;
   const Trend = {
     rising: TrendingUp,
     falling: TrendingDown,
@@ -228,8 +229,13 @@ function Banner({ hi }: { hi: boolean }) {
           </h1>
           <p className="text-sm">
             {hi
-              ? date(since, hi) + " से लागू"
-              : "In force since " + date(since, hi)}
+              ? date(since, hi) +
+                " से लागू · नवीनतम आदेश " +
+                date(latest_order_date, hi)
+              : "In force since " +
+                date(since, hi) +
+                " · latest order " +
+                date(latest_order_date, hi)}
           </p>
           <a href={order_url} target="_blank" rel="noreferrer">
             <FileText /> {hi ? "आदेश" : "Order"} {order_no} <ArrowUpRight />

@@ -104,7 +104,8 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     excerpts = "\n\n".join(f"[{i}] {c['metadata']['order_no']} ({c['metadata']['date']})\n"
                            f"{flat(c['content']['text'])}" for i, c in enumerate(chunks, 1))
     note = (f"Stage in force today: Stage {current['stage']} since {current['since']} "
-            f"(order {current['order_no']}).")
+            f"(order {current['order_no']}); latest order {current.get('latest_order_no', current['order_no'])} "
+            f"dated {current.get('latest_order_date', current['since'])}.")
     reply = converse(SYSTEM.format(language="Hindi (Devanagari script)" if lang == "hi" else "English"),
                      f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}", 400)
     used = re.search(r"SOURCES:(.*)$", reply, re.S)  # the model writes "1, 4" or "[1], [4]"

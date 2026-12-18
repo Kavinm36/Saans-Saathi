@@ -93,5 +93,7 @@ def test_trend_uses_last_six(store, values, expected):
 def test_status_without_dynamodb_serves_seeded_stage_and_null_aqi():
     data = get_status()  # conftest makes every DynamoDB call fail
     assert (data["stage"], data["stage_name"], data["aqi"], data["trend"]) == (2, "Very Poor", None, "steady")
-    assert data["order_no"] == "No.120017/27/GRAP/2021/CAQM-1690DT"
+    assert (data["since"], data["order_no"]) == ("2026-11-02", "No.120017/27/GRAP/2021/CAQM-1675DT")
+    assert (data["latest_order_no"], data["latest_order_date"]) == ("No.120017/27/GRAP/2021/CAQM-1690DT",
+                                                                    "2026-11-17")
     assert data["order_url"] == "https://signed.example/raw.pdf"

@@ -1,7 +1,9 @@
 {
   "stage": 2,
-  "since": "2026-11-17",
-  "order_no": "No.120017/27/GRAP/2021/CAQM-1690DT",
-  "order_file": "2026-11-17_stage-3-revoked.pdf",
-  "note": "update from latest CAQM order"
+  "since": "2026-11-02",
+  "order_no": "No.120017/27/GRAP/2021/CAQM-1675DT",
+  "order_file": "2026-11-02_stage-2-invoked.pdf",
+  "latest_order_no": "No.120017/27/GRAP/2021/CAQM-1690DT",
+  "latest_order_date": "2026-11-17",
+  "note": "since/order_no = order that invoked the current stage; latest_* = newest CAQM order (17.11.2026: Stage III revoked, Stage I & II continue)"
 }

@@ -44,6 +44,8 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         "since": current["since"],
         "order_no": current["order_no"],
         "order_url": pdf_url(current["order_file"]),
+        "latest_order_no": current.get("latest_order_no", current["order_no"]),
+        "latest_order_date": current.get("latest_order_date", current["since"]),
         "aqi": aqi,
         "trend": trend(readings),
     })

@@ -4,6 +4,8 @@ export type Status = Stage & {
   stage_name: string;
   order_no: string;
   order_url: string;
+  latest_order_no: string;
+  latest_order_date: string;
   aqi: {
     value: number;
     category: string;
@@ -114,6 +116,8 @@ export async function status(): Promise<Status> {
     stage_name: "Very Poor",
     order_no: order.order_no,
     order_url: order.url,
+    latest_order_no: "DEMO-03",
+    latest_order_date: "2026-11-17",
     aqi: {
       value: 342,
       category: "Very Poor",

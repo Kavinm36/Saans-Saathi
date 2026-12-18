@@ -20,7 +20,8 @@ def body_of(response: dict, status_code: int = 200) -> dict:
 
 def test_status_keys():
     data = body_of(status(event("/status"), None))
-    assert set(data) == {"stage", "stage_name", "since", "order_no", "order_url", "aqi", "trend"}
+    assert set(data) == {"stage", "stage_name", "since", "order_no", "order_url",
+                         "latest_order_no", "latest_order_date", "aqi", "trend"}
 
 
 def test_ask_keys():
