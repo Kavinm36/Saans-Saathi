@@ -17,5 +17,5 @@ Checked and left alone:
   row is right. The answer fails on wording, not on the row.
 - q33 "open burning of solid waste": on p.21 ("Avoid accumulation and open burning of solid waste and biomass."). The row is right.
 
-If all five were accepted, run 5's score would rise by the rows above that it failed. That figure is
+Run 5 measured 28/40 and failed all five rows above. If all five were accepted, it would be 33/40. That figure is
 reported separately. It is not the measured score.
