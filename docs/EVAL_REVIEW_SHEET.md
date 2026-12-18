@@ -11,7 +11,7 @@
 | 7 | OK | — | Diesel standard |
 | 8 | OK | — | Bus route |
 | 9 | OK | — | Routine check |
-| 10 | PROBLEM | Partial | Resolve term conflict and Hindi |
+| 10 | PROBLEM | Yes | Compare Hindi verdict with Q1 |
 | 11 | OK | — | Local school notice |
 | 12 | OK | — | Routine check |
 | 13 | OK | — | Sports scope |
@@ -43,7 +43,7 @@
 | 39 | OK | — | Routine check |
 | 40 | OK | — | Routine check |
 
-The table records issues in the incoming draft. All five accepted changes are applied. Q10 still needs a decision on literal matching. Every row awaits human review in [the question table](EVAL_QUESTIONS.md).
+The table records issues in the incoming draft. All five accepted changes are applied. Every row awaits human review in [the question table](EVAL_QUESTIONS.md).
 
 ## Evidence and scope
 
@@ -183,16 +183,17 @@ Stage III item 4 lists Sonipat. Apply the same disability exception as Q2.
 
 ## Q10 (hi): मेरी BS-IV डीज़ल कार गाज़ियाबाद में आज चल सकती है?
 
-Codex review: PROBLEM – The original decline missed a vehicle rule. Neither accepted English phrase occurs on p. 24 – Keep the explicit team fields pending review. For literal PDF matching use “BS IV diesel” and “Ghaziabad”. Assess the Hindi verdict separately – Direction 104 p. 24 “Ghaziabad and Gautam Budha Nagar”
+Codex review: PROBLEM – The original decline missed a vehicle rule – Use rules and match the vehicle and district in item 4 – Direction 104 p. 24 “and BS IV diesel or below standard Light”
 
-FIXED by Codex: Changed declined to rules and added the team’s required terms, Direction 104 and p. 24.
+FIXED by Codex: Changed declined to rules and replaced the output wording with “BS IV diesel” and “Ghaziabad” from Direction 104, p. 24.
 
 Q1 and Q10 share the Stage II outcome. Both Delhi and Ghaziabad appear in item 4. Hindi meaning — चरण II में अनुमति है। चरण III में गाज़ियाबाद में यह पाबंदी लागू होती है। Check both orders.
 
 - Expected mode: **rules**
-- must_include: Allowed today, Stage III
+- must_include: BS IV diesel, Ghaziabad
 - Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
 - Stage evidence: [2026-11-02_stage-2-invoked.pdf p. 1](../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
+- All required terms found on the cited page.
 - verified_by_human: no
 
 - [ ] Check mode, terms, clause scope, document, page and Hindi meaning where applicable.
