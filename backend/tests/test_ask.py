@@ -201,3 +201,9 @@ def test_quotes_verbatim_rejects_elision_and_paraphrase():
     assert app.quotes_verbatim("“stone crushers shall close down operations” in Stage III", source)
     assert not app.quotes_verbatim("\"Stone crushers shall ... in entire NCR\"", source)
     assert not app.quotes_verbatim("\"Stone crushers must stop working everywhere\"", source)
+
+
+def test_router_quotes_every_rule_when_verdict_depends_on_one_detail():
+    answer = route("BS-IV diesel goods vehicle carrying essential goods — allowed in Stage III?", 2)
+    assert "Medium Goods Vehicles (MGVs), in Delhi" in answer["en"]
+    assert "registered outside Delhi, to enter Delhi" in answer["en"]

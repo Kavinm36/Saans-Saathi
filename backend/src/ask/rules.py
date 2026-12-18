@@ -101,10 +101,14 @@ def route(question_en: str, current: int) -> dict[str, Any] | None:
             f"{v[name]}: {SHORT_EN[r[0]]}." for v, r in zip(variants, results)]
         hindi = [f"{head_hi}: यह {name} पर निर्भर है।"] + [
             f"{v[name]}: {SHORT_HI[r[0]]}।" for v, r in zip(variants, results)]
-        rule = next(r[1][0] for r in results if r[0] != "allowed")
-        more_en, more_hi = clause_lines(rule)
-        return {"mode": "rules", "en": " ".join(english + more_en), "hi": " ".join(hindi + more_hi),
-                "citations": [cite([rule], url)["citation"]]}
+        # quote every distinct rule behind the verdicts, not only the first one
+        rules = list({rule["rule_id"]: rule for r in results if r[0] != "allowed" for rule in r[1]}.values())
+        for rule in rules:
+            more_en, more_hi = clause_lines(rule)
+            english += more_en
+            hindi += more_hi
+        return {"mode": "rules", "en": " ".join(english), "hi": " ".join(hindi),
+                "citations": [cite([rule], url)["citation"] for rule in rules[:1]]}
 
     need = ", ".join(missing)
     return {"mode": "declined",
