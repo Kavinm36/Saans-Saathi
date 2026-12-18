@@ -23,16 +23,17 @@ HINGLISH = re.compile(r"\b(kya|hai|hain|kar|sakte|sakta|sakti|gaadi|gadi|aaj|nah
                       re.I)
 TODAY = re.compile(r"\b(today|current(ly)?|now|in force)\b|आज|अभी|वर्तमान", re.I)
 MARKER = re.compile(r"=== PAGE (\d+) ===")
-HEADING = re.compile(r"Stage (I|II|III|IV) [–-] ‘")  # schedule section heading, e.g. "Stage III – ‘Severe’"
+# schedule section heading, e.g. "Stage III – ‘Severe’"; OCR sometimes reads I as l ("Stage Ill - ‘Severe’")
+HEADING = re.compile(r"Stage ([IVl]{1,3}) [–-] ‘")
 SYSTEM = """You answer questions about GRAP (Graded Response Action Plan) for Delhi-NCR using ONLY the
 numbered excerpts from official CAQM orders.
 - Use only facts stated in the excerpts. Never use outside knowledge. Never guess.
 - If the excerpts do not answer the question, or it is about a place outside Delhi-NCR, or it asks for
   something other than what GRAP orders say, reply exactly: DECLINE
 - Also reply exactly DECLINE if: no excerpt explicitly names the specific thing asked about (a rule
-  about trucks does not answer a question about autos; a rule about classes does not answer one about
-  sports); the question asks for a forecast or prediction; the answer needs details of the user's own
-  case; or it asks what is actually happening today rather than what the orders say.
+  about hotels does not answer a question about restaurants); the question asks about the future; the
+  answer depends on facts about the user's own situation that the excerpts cannot know; or it asks what
+  is actually happening on the ground rather than what the orders say.
 - Excerpts marked "schedule section: Stage X" list Stage X actions. Actions of lower stages stay in force
   at higher stages; never apply a higher stage's action to a lower stage.
 - First quote the key clause(s) from the excerpts word for word, in English, inside quotation marks
@@ -116,7 +117,7 @@ def section_of(chunk: dict[str, Any]) -> str | None:
     text, part = clean_text(chunk), flat(chunk["content"]["text"])
     at = text.find(part[:80])
     headings = HEADING.findall(text[:at] + part[:200]) if at >= 0 else HEADING.findall(part[:200])
-    return headings[-1] if headings else None
+    return headings[-1].replace("l", "I") if headings else None
 
 
 def page_of(chunk: dict[str, Any]) -> int | None:
@@ -134,6 +135,18 @@ def citation(chunk: dict[str, Any]) -> dict[str, Any]:
             "page": page_of(chunk), "url": pdf_url(meta["source_file"])}
 
 
+QUOTE = re.compile(r"[\"“]([^\"”]{20,})[\"”]")
+RETRY = ("\n\nYour previous reply did not quote an excerpt word for word (or shortened a quote with ...). "
+         "Reply again: first the exact English clause in quotation marks, then the explanation.")
+
+
+def quotes_verbatim(reply: str, excerpts: str) -> bool:
+    """Fix 3, enforced: at least one quote copied exactly from the excerpts, none shortened with '...'."""
+    spans = [flat(s).casefold() for s in QUOTE.findall(reply.split("SOURCES:")[0])]
+    source = flat(excerpts).casefold()
+    return bool(spans) and not any("..." in s or "…" in s for s in spans) and any(s in source for s in spans)
+
+
 def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     chunks = retrieve(question_en, 50)
     if TODAY.search(question_en) and current.get("order_file"):
@@ -144,7 +157,8 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     seen: set[str] = set()
     chunks = [c for c in chunks if c.get("score", 1) >= floor
               and not (flat(c["content"]["text"]) in seen or seen.add(flat(c["content"]["text"])))]
-    stage = asked_stage(question_en)
+    # a "today" question is about the stage in force (golden rule 1), so it gets the same filter
+    stage = asked_stage(question_en) or (current["stage"] if TODAY.search(question_en) else None)
     if stage:  # golden rule 2 runs upward only: a higher stage's action never applies to a lower stage
         chunks = [c for c in chunks if ROMAN.get(section_of(c) or "", 0) <= stage]
     chunks = rerank(question_en, chunks)[:8]
@@ -158,8 +172,11 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     note = (f"Stage in force today: Stage {current['stage']} since {current['since']} "
             f"(order {current['order_no']}); latest order {current.get('latest_order_no', current['order_no'])} "
             f"dated {current.get('latest_order_date', current['since'])}.")
-    reply = converse(SYSTEM.format(language="Hindi (Devanagari script)" if lang == "hi" else "English"),
-                     f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}", 600)
+    system = SYSTEM.format(language="Hindi (Devanagari script)" if lang == "hi" else "English")
+    prompt = f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}"
+    reply = converse(system, prompt, 600)
+    if "DECLINE" not in reply.upper() and not quotes_verbatim(reply, excerpts):
+        reply = converse(system, prompt + RETRY, 600)  # one retry; a second miss is kept as it is
     check = re.match(r"\s*CHECK:[^\n]*\|\s*(\S[^\n]*)\n?", reply)
     if check:
         reply = reply[check.end():].strip()

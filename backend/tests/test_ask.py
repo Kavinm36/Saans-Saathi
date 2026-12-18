@@ -147,6 +147,9 @@ def test_section_of_finds_the_stage_heading_before_the_chunk(fake):
     assert app.section_of(chunk("Close down stone crushers.")) == "III"
     assert app.section_of(chunk("Stage III – ‘Severe’ Air Quality 1. Close")) == "III"
     assert app.section_of(chunk("Not in the text")) is None
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(b"Stage Ill - \xe2\x80\x98Severe\xe2\x80\x99 Air Quality\n1. Close.")}
+    app._texts.clear()
+    assert app.section_of(chunk("1. Close.")) == "III"
 
 
 def test_check_line_is_stripped_and_none_declines(fake):
@@ -173,3 +176,28 @@ def test_rerank_lifts_the_chunk_that_names_the_asked_subject():
     noise = chunk("Intensify road sweeping and water sprinkling.", 0.65)
     kilns = chunk("13. Enforce pollution control in industries, brick kilns, hot mix plants.", 0.60)
     assert app.rerank("Brick kilns — what stage restricts them?", [noise, kilns])[0] is kilns
+
+
+def test_today_question_drops_excerpts_above_the_stage_in_force(fake):
+    text = ("=== PAGE 20 ===\nStage II – ‘Very Poor’ Air Quality\n1. Intensify sweeping.\n"
+            "=== PAGE 22 ===\nStage III – ‘Severe’ Air Quality\n8. Hybrid classes up to class V.")
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(text.encode())}
+    fake.retrieve.return_value = {"retrievalResults": [chunk("8. Hybrid classes up to class V.")]}
+    reply(fake, "\"8. Hybrid classes up to class V.\"\nSOURCES: 1")
+    assert ask("Are Delhi schools online today?")["mode"] == "declined"  # the seed's stage is II
+    fake.converse.assert_not_called()
+
+
+def test_reply_without_a_verbatim_quote_is_retried_once(fake):
+    texts = iter(["Stone crushers must close.\nSOURCES: 1",
+                  "\"Stone crushers shall close down operations\" Stage III.\nSOURCES: 1"])
+    fake.converse.side_effect = lambda **_: {"output": {"message": {"content": [{"text": next(texts)}]}}}
+    data = ask("Is stone crushing allowed in Stage III?")
+    assert data["answer"].startswith("\"Stone crushers shall close") and fake.converse.call_count == 2
+
+
+def test_quotes_verbatim_rejects_elision_and_paraphrase():
+    source = "Stone crushers shall close down operations in entire NCR."
+    assert app.quotes_verbatim("“stone crushers shall close down operations” in Stage III", source)
+    assert not app.quotes_verbatim("\"Stone crushers shall ... in entire NCR\"", source)
+    assert not app.quotes_verbatim("\"Stone crushers must stop working everywhere\"", source)
