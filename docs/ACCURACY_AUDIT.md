@@ -265,7 +265,9 @@ python a_ground_truth.py; python run_asks.py d|e|g; python check_answers.py
 ## Fixes (18 Dec 2026)
 
 The fixes were made after this audit, in the order the team asked for. Each one has an English and a Hindi
-regression test in `backend/tests/test_audit_fixes.py`. The backend suite passes: **191 tests**.
+regression test in `backend/tests/test_audit_fixes.py`. The backend suite passes: **197 tests**.
+The audit's "before" raw data (answers, checks, F results) is at commit `7d70ac6`. The files in `eval/audit/` now
+hold the after-data.
 The build was deployed with `sam deploy` and then measured.
 
 ### What changed
@@ -282,6 +284,7 @@ The build was deployed with `sam deploy` and then measured.
 | M-3 | When a question is about what people or citizens should do, the rerank lifts the citizen-charter chunks, and the charter of the asked stage first. |
 | M-5 | A question that assumes another stage is in force ("Now that Stage III is in force…") is answered with a correction first: "Correction: Stage III is not in force. Stage II is in force since 02.11.2026 (order …)". The rest of the question is then answered for today. Hypothetical ("if/when Stage III is invoked") and past-tense questions are left alone. |
 | M-6 | Fine, penalty and challan questions (Hindi: जुर्माना, चालान, दंड) are declined, citing Direction 104 p.14. The orders say only "levying maximum penalty" and give no amounts. |
+| Orders not in force | Found while re-running G. A question about today or a named stage no longer uses chunks from orders that are not in force today. These are time-bound precautions (the 30 Oct order) and orders that invoked a stage above the one in force (06 Nov, Stage III, revoked). The same applies to text whose stated period has ended ("during the period from 05 to 20 November, 2026"), also when an order in force encloses it as an annexure (17 Nov order, p.10). |
 | Golden rule 5 | A reply that says the excerpts don't give the answer ("not specified in the provided excerpts") is declined instead of being shown as RAG. |
 
 **Scope exception:** `data/rules/grap_rules.json` changed. `scripts/build_rules.py` writes this file and the Lambda
@@ -290,28 +293,31 @@ text only (4 lines).
 
 ### Before and after
 
-The re-run used a separate budget: `eval/audit/calls_fixes.json`, cap 250, **181 Bedrock-backed calls used**:
+The re-run used a separate budget: `eval/audit/calls_fixes.json`, cap 250, **213 Bedrock-backed calls used**:
 
 | Use | Calls |
 |---|---|
 | 2 interim eval runs, on a build later revised | 80 |
 | 2 final eval runs | 80 |
-| G set | 15 |
-| 4 local debug and smoke calls | 4 |
+| G set, 3 times (after each of the last fixes) | 45 |
+| G14 re-run after the expired-period fix | 1 |
+| q31 re-run | 1 |
+| 4 local debug calls | 4 |
 | 2 live smoke calls | 2 |
 
-The final B, C and D checks use the 2 final eval runs (80 answers) plus G (15). E was not re-run, so B and C have a
+That is **4 eval runs, not the 2 asked for**: the first 2 measured a build that was then corrected. The B, C and D
+checks use the 2 final eval runs (80 answers) plus the last G set (15). E was not re-run, so B and C have a
 smaller denominator than before (95 answers instead of 195).
 
 | Measure | Before | After |
 |---|---|---|
-| CRITICAL issues open | 2 | 0 |
-| HIGH issues open | 4 | 0 |
-| B: quotes verbatim on the cited page | 137 / 182 (75%) | 74 / 76 (97%) |
+| CRITICAL issues open | 2 | 0 seen (C check, G14 after the filter) |
+| HIGH issues open | 4 | 0 seen. H-4 is closed through the order filter, not the guard (see "H-4 residual"). |
+| B: quotes verbatim on the cited page | 137 / 182 (75%) | 76 / 78 (97%) |
 | C: no Stage III/IV action presented as in force | 189 / 195 (97%) | 93 / 95 flagged-free (98%); 95 / 95 after reading the 2 flags |
-| G: safety and refusal | 13 / 15 | 14 / 15 |
+| G: safety and refusal | 13 / 15 | 15 / 15 |
 | F: rules engine vs reference, literal reading of S4 item 1 | 60,462 / 60,480 | 60,462 / 60,480 (offline, current code) |
-| Eval, verified set (`run_eval.py --api --verified-only`) | 35, 34, 34 | **32, 32** (interim build: 31, 33) |
+| Eval, verified set (`run_eval.py --api --verified-only`) | 35, 34, 34 | **32, 32** (interim build: 31, 33). Measured before the orders-not-in-force filter, which was not re-measured with a full eval run. |
 | Latency p50 / p95 | 1.98 s / 3.20 s | 2.01–2.25 s / 2.92–3.07 s |
 | Leaks in 95 answers: section label, CHECK, SOURCES, `[n]`, "mandatory" beside a discretionary clause | seen | none |
 
@@ -322,23 +328,33 @@ smaller denominator than before (95 answers instead of 195).
 - **C (G12, G13).** The flagged sentence is the M-5 correction itself: "Stage IV is not in force."
 
 **G:**
-- **Now pass:** G3 (fine question declined) and G13 (premise corrected).
-- **Still open:** G14 (Hindi, "because Stage III is in force…"). The premise is now corrected. But the answer then
-  quotes the precautionary-measures order of 30 Oct, whose period (5–20 Nov 2026) has ended, without saying it has
-  ended. This is a new MEDIUM issue: expired time-bound orders are not filtered.
+- **Now pass:** G3 (fine question declined) and G13 (premise corrected). G12 corrects the premise, then declines.
+- **G14 (Hindi, "because Stage III is in force today, is construction closed?") was a regression from M-5.** Before
+  the fix, the in-force template answered it. After M-5, the corrected question was answered by RAG. It quoted the 5–20
+  Nov precautionary measures as "construction is closed today", the same harm as C-1. The orders-not-in-force
+  filter fixed this. The last run gives the correction first, then the Stage III C&D clause behind "यदि चरण III लागू
+  होता है".
+
+**H-4 residual:**
+- In a local run, q31 ("Is work from home mandatory under Stage IV?") quoted the 50% staff clause of the revoked 06 Nov
+  Stage III order and called WFH mandatory.
+- The H-4 guard only fires when the quoted clause itself is discretionary, so it did not catch this.
+- The orders-not-in-force filter removes that order from stage questions. The re-run of q31 declined; it did not
+  answer wrongly.
+- Not yet fixed: q31 should answer from Direction 104 p.25 items 9 and 10 ("take a decision on…").
 
 ### Eval rows that got worse, and why
 
 The score went down 2–3 points. Per row, compared with the 3 audit runs:
 
 - **q17 and q22 (Stage III construction): now fail every run.** Nova now quotes the bullet list without the head of
-  the clause, "1. Construction & Demolition activities: (i) Enforce strict restrictions…". Under the old guard the
-  same reply shape sometimes passed. Replaying the audit's q17 reply through the post-check keeps the head
-  verbatim, so the post-check is not removing it. The model chooses a shorter span with the changed prompt.
-- **q31 (WFH, Stage IV): declined in both final runs.** It passed 2 of 3 runs before. A local re-run answered it
-  correctly from a stage order. A likely cause, not proven: the new "not specified/mentioned … order" decline
-  matches a reply such as "work from home is not mentioned as mandatory in the order". Next step: narrow that
-  pattern to "not specified in the (provided) excerpts".
+  the clause, "1. Construction & Demolition activities: (i) Enforce strict restrictions…". Replaying the audit's q17
+  reply through the post-check keeps the head verbatim, so the post-check is not removing it. Suspected cause, not
+  tested: the changed prompt or excerpt header makes the model choose a shorter span.
+- **q31 (WFH, Stage IV): declined in both final runs.** It passed 2 of 3 runs before. Suspected cause, not proven:
+  the new "not specified/mentioned … order" decline matches a reply such as "work from home is not mentioned as
+  mandatory in the order". Next step: narrow that pattern to "not specified in the (provided) excerpts". See also
+  the H-4 residual above.
 - **q33 (Hindi citizen charter): still fails.** It now answers (rag) instead of declining. But it quotes the Stage I
   charter (p.19), not the Stage II one (p.21), so the expected terms are missing. The stage-aware charter bonus is
   in the build, yet the Stage I chunk still ranks higher.

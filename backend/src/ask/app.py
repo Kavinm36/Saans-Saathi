@@ -182,6 +182,41 @@ RETRY = ("\n\nYour previous reply did not quote an excerpt word for word (or sho
          "Reply again: first the exact English clause in quotation marks, then the explanation.")
 
 
+MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
+                                      "september", "october", "november", "december"], 1)}
+PERIOD = re.compile(r"period from .{1,40}? to (\d{1,2})\s*(?:st|nd|rd|th)?\s+(" + "|".join(MONTHS) +
+                    r"),?\s+(\d{4})", re.I | re.S)
+
+
+def expired(chunk: dict[str, Any], today: str) -> bool:
+    """A time-bound measure ("during the period from 05 to 20 November, 2026") whose end date has passed."""
+    part = flat(chunk["content"]["text"])
+    try:  # the dated sentence usually sits just above the list of measures the chunk holds
+        text = clean_text(chunk)
+        at = text.find(part[:80])
+        context = text[max(0, at - 2500):at + len(part)] if at >= 0 else part
+    except Exception:  # no source text (tests, S3 error): judge the chunk alone
+        context = part
+    m = None
+    for m in PERIOD.finditer(context):
+        pass  # the last dated period above the chunk is the one it belongs to
+    if not m:
+        return False
+    end = f"{int(m.group(3)):04d}-{MONTHS[m.group(2).lower()]:02d}-{int(m.group(1)):02d}"
+    return end < today
+
+
+def in_force_order(chunk: dict[str, Any], current: dict[str, Any]) -> bool:
+    """Orders not in force today never answer a today/stage question: time-bound precautions (expired) and
+    orders invoking a stage above the one in force (revoked). Schedules, revocations and the invocation
+    orders of stages still in force stay."""
+    meta = chunk["metadata"]
+    if meta.get("effect") == "precaution" or expired(chunk, time.strftime("%Y-%m-%d")):
+        return False
+    return not (meta.get("effect") == "invoke" and str(meta.get("stage", "")).isdigit()
+                and int(meta["stage"]) > current["stage"])
+
+
 def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     chunks = retrieve(question_en, 50)
     if TODAY.search(question_en) and current.get("order_file"):
@@ -197,7 +232,7 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     # a "today" question is about the stage in force (golden rule 1), so it gets the same filter
     stage = asked_stage(question_en) or (current["stage"] if TODAY.search(question_en) else None)
     if stage:  # golden rule 2 runs upward only: a higher stage's action never applies to a lower stage
-        chunks = [c for c in chunks if ROMAN.get(section_of(c) or "", 0) <= stage]
+        chunks = [c for c in chunks if ROMAN.get(section_of(c) or "", 0) <= stage and in_force_order(c, current)]
     chunks = rerank(question_en, chunks, stage)[:8]
     if not chunks:
         return {"mode": "declined", "citations": []}

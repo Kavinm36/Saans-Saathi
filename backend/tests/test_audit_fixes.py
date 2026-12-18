@@ -261,3 +261,48 @@ def test_m3_asked_stage_charter_beats_lower_stage_charter(fake):  # noqa: F811
     fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(text.encode())}
     stage1, stage2 = chunk("CITIZEN CHARTER • Keep engines tuned.", 0.7), chunk("CHARTER • People to use public transport.", 0.6)
     assert app.rerank("What should ordinary people do in GRAP Stage 2?", [stage1, stage2], 2)[0] is stage2
+
+
+# G14 (regression from M-5) and H-4 residual: orders not in force today never answer a today/stage question
+def order_chunk(text: str, file: str, stage: str, effect: str) -> dict:
+    c = chunk(text)
+    c["metadata"] = {**c["metadata"], "source_file": file, "stage": stage, "effect": effect}
+    return c
+
+
+@pytest.mark.parametrize("question, translation", [
+    ("Because Stage III is in force today, is construction closed?", None),
+    ("क्योंकि आज स्टेज III लागू है, क्या निर्माण कार्य बंद है?", "Because Stage III is in force today, is construction closed?"),
+])
+def test_g14_expired_and_revoked_orders_are_not_used(fake, question, translation):  # noqa: F811
+    expired = order_chunk("i. Restrict dust generating demolition and outdoor construction activities in the NCR.",
+                          "2026-10-30_precautionary-measures.pdf", "none", "precaution")
+    revoked = order_chunk("Restrict construction and demolition activities under Stage III in the entire NCR.",
+                          "2026-11-06_stage-3-invoked.pdf", "3", "invoke")
+    fake.retrieve.return_value = {"retrievalResults": [expired, revoked]}
+    answers(fake, *([translation] if translation else []), "\"Restrict dust generating demolition and outdoor "
+            "construction activities\" Construction is closed.\nSOURCES: 1")
+    data = ask(question)
+    sent = [c.kwargs["messages"][0]["content"][0]["text"] for c in fake.converse.call_args_list]
+    assert not any("Restrict dust generating" in s or "under Stage III in the entire" in s for s in sent)
+    assert data["mode"] == "declined" and data["answer"].startswith(("Correction:", "सुधार:"))
+
+
+@pytest.mark.parametrize("text, gone", [
+    ("hereby directs that the following measures shall be implemented during the period from 05th to 20 November, "
+     "2026, for prevention: i. Restrict dust generating demolition.", True),
+    ("measures during the period from 01 to 31 December, 2099: i. Restrict dust generating demolition.", False),
+    ("1. Enforce strict restrictions on dust generating construction and demolition activities.", False),
+])
+def test_g14_time_bound_measure_past_its_period_is_not_used(text, gone):
+    c = order_chunk(text, "2026-11-17_stage-3-revoked.pdf", "3", "revoke")  # an annexure inside an order in force
+    assert app.in_force_order(c, {"stage": 2}) is not gone
+
+
+def test_g14_dated_sentence_above_the_chunk_is_found(fake):  # noqa: F811
+    text = ("=== PAGE 10 ===\nhereby directs that the following measures shall be implemented during the period from "
+            "05th to 20 November, 2026, for prevention:\ni. Restrict dust generating demolition and outdoor construction.")
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(text.encode())}
+    c = order_chunk("i. Restrict dust generating demolition and outdoor construction.",
+                    "2026-11-17_stage-3-revoked.pdf", "3", "revoke")
+    assert not app.in_force_order(c, {"stage": 2})
