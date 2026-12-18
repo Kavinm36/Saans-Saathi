@@ -167,3 +167,9 @@ def test_higher_stage_excerpts_are_dropped_for_a_lower_stage_question(fake):
     data = ask("Which classes go hybrid under Stage III?")
     sent = fake.converse.call_args.kwargs["messages"][0]["content"][0]["text"]
     assert "class VI to IX" not in sent and "up to class V" in sent and data["citations"][0]["page"] == 22
+
+
+def test_rerank_lifts_the_chunk_that_names_the_asked_subject():
+    noise = chunk("Intensify road sweeping and water sprinkling.", 0.65)
+    kilns = chunk("13. Enforce pollution control in industries, brick kilns, hot mix plants.", 0.60)
+    assert app.rerank("Brick kilns — what stage restricts them?", [noise, kilns])[0] is kilns

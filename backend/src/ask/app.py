@@ -45,6 +45,25 @@ numbered excerpts from official CAQM orders.
 - Last line: SOURCES: <comma-separated numbers of the excerpts you used>"""
 ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4}
 _texts: dict[str, str] = {}
+# words every GRAP question shares; they say nothing about which clause answers it
+STOP = set("""a an and any are can could do does for from how i in into is it me my of on or the to under
+what when which who why will with stage stages grap delhi ncr allowed allow banned ban rule rules
+order orders today now""".split())
+
+
+def words(text: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]{3,}", text.lower())} - STOP
+
+
+def rerank(question_en: str, chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Vector score plus the share of the question's content words found in the chunk.
+    Long schedule lists bury a single item (e.g. brick kilns) deep in the vector ranking."""
+    asked = words(question_en)
+    if not asked:
+        return chunks
+    def score(c: dict[str, Any]) -> float:
+        return c.get("score", 0) + 0.3 * len(asked & words(c["content"]["text"])) / len(asked)
+    return sorted(chunks, key=score, reverse=True)
 
 
 def detect(question: str, requested: str | None) -> str:
@@ -116,7 +135,7 @@ def citation(chunk: dict[str, Any]) -> dict[str, Any]:
 
 
 def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
-    chunks = retrieve(question_en, 12)
+    chunks = retrieve(question_en, 50)
     if TODAY.search(question_en) and current.get("order_file"):
         # golden rule 1: the stage in force comes from the latest order, so search that order too
         chunks = retrieve(question_en, 3, current["order_file"]) + chunks
@@ -124,10 +143,11 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     # the annexure repeats Direction 104 word for word: keep one copy of each chunk text
     seen: set[str] = set()
     chunks = [c for c in chunks if c.get("score", 1) >= floor
-              and not (flat(c["content"]["text"]) in seen or seen.add(flat(c["content"]["text"])))][:8]
+              and not (flat(c["content"]["text"]) in seen or seen.add(flat(c["content"]["text"])))]
     stage = asked_stage(question_en)
     if stage:  # golden rule 2 runs upward only: a higher stage's action never applies to a lower stage
         chunks = [c for c in chunks if ROMAN.get(section_of(c) or "", 0) <= stage]
+    chunks = rerank(question_en, chunks)[:8]
     if not chunks:
         return {"mode": "declined", "citations": []}
     def label(c: dict[str, Any]) -> str:
