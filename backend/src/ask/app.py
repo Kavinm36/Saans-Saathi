@@ -28,8 +28,10 @@ numbered excerpts from official CAQM orders.
 - Use only facts stated in the excerpts. Never use outside knowledge. Never guess.
 - If the excerpts do not answer the question, or it is about a place outside Delhi-NCR, or it asks for
   something other than what GRAP orders say, reply exactly: DECLINE
-- Say which GRAP stage the answer applies to. Quote the key phrases from the excerpts.
-- Reply in {language}. At most 120 words.
+- First quote the key clause(s) from the excerpts word for word, in English, inside quotation marks
+  ("..."). Copy them exactly: no paraphrase, no translation, no change of spelling or punctuation.
+- Then explain in 1-2 short sentences in {language}, saying which GRAP stage the answer applies to.
+- At most 150 words.
 - Last line: SOURCES: <comma-separated numbers of the excerpts you used>"""
 _texts: dict[str, str] = {}
 
@@ -108,7 +110,7 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
             f"(order {current['order_no']}); latest order {current.get('latest_order_no', current['order_no'])} "
             f"dated {current.get('latest_order_date', current['since'])}.")
     reply = converse(SYSTEM.format(language="Hindi (Devanagari script)" if lang == "hi" else "English"),
-                     f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}", 400)
+                     f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}", 600)
     used = re.search(r"SOURCES:(.*)$", reply, re.S)  # the model writes "1, 4" or "[1], [4]"
     picked = [chunks[int(n) - 1] for n in re.findall(r"\d+", used.group(1)) if 0 < int(n) <= len(chunks)] \
         if used else []
