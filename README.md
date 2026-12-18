@@ -2,7 +2,7 @@
 
 Ask in Hindi or English what Delhi-NCR’s air pollution rules mean for your commute, your child’s school or your building site.
 
-**Demo video** [DEMO_VIDEO_LINK] · **Live app** [LIVE_URL] · **Evaluation** [EVAL_SCORE]
+**Demo video** [DEMO_VIDEO_LINK] · [**Live app**](https://main.d2oi249xkrdm8y.amplifyapp.com) · **Evaluation** [EVAL_SCORE]
 
 ## The problem
 
@@ -18,19 +18,21 @@ The local demo uses **fictional Stage II data and a sample PDF**. The production
 - **Ask a question.** Try “Are schools online?” or “क्या आज निर्माण कार्य की अनुमति है?” Open the cited page or give feedback. Weak evidence calls for a decline.
 - **Read the banner.** Check the stage, effective date and order alongside the AQI trend. Higher stages retain earlier restrictions until orders change them.
 
-## Screenshots
+## Live screenshots
 
-| Home | Ask | GRAP explained | Vehicle form |
-|---|---|---|---|
-| ![Stage and AQI](frontend/.screenshots/home.png) | ![Cited chat](frontend/.screenshots/ask.png) | ![First visit](frontend/.screenshots/explainer.png) | ![Vehicle details](frontend/.screenshots/form.png) |
+| Home | English answer | Hindi answer |
+|---|---|---|
+| ![Live stage and AQI](docs/screenshots/home.png) | ![Cited English answer](docs/screenshots/ask-en.png) | ![Cited Hindi answer](docs/screenshots/ask-hi.png) |
 
-| Allowed | Not allowed | Check exemptions | Hindi |
-|---|---|---|---|
-| ![Allowed](frontend/.screenshots/allowed.png) | ![Not allowed](frontend/.screenshots/not_allowed.png) | ![Check exemptions](frontend/.screenshots/check_exemptions.png) | ![Hindi verdict](frontend/.screenshots/vehicle.png) |
+| Allowed | Higher-stage outlook |
+|---|---|
+| ![Current vehicle verdict](docs/screenshots/vehicle-allowed.png) | ![Vehicle verdicts if GRAP escalates](docs/screenshots/vehicle-outlook.png) |
+
+![Desktop layout at 1280 pixels](docs/screenshots/desktop.png)
 
 ## AWS architecture
 
-Target deployment for the live app. The mock runs entirely in the browser.
+AWS project home region: ap-southeast-2
 
 ```mermaid
 flowchart LR
@@ -68,11 +70,20 @@ npm run dev
 
 Open http://localhost:5173. For the 390px Chrome checks, run `npm run build`, `npm run lint` and `npm test` in the same environment.
 
-## Deploy
+## How to deploy the frontend
 
-1. Follow the [Amplify guide](frontend/AMPLIFY.md) with app root `frontend` and `VITE_MOCK=true` for the demo.
-2. For live integration, build and deploy [the SAM stack](backend/template.yaml) from `backend/` using `sam build` and `sam deploy --guided` in `ap-southeast-2`. Set `AmplifyDomain` to the exact hosting origin for CORS.
-3. Before switching to live mode, verify the [source register](docs/SOURCES.md), seed the active order, configure ingestion and Bedrock, and verify the rules and citations. Set `VITE_API_URL` to the deployed API base URL and `VITE_MOCK=false`. Rebuild and test the browser against the API.
+Use Node.js 22 or newer, Python 3.12 with boto3, and an authenticated default AWS profile with Amplify deployment access. The backend HTTP API must allow the Amplify origin for CORS. Set `VITE_API_URL` to the deployed API base URL before building.
+
+From the repository root in PowerShell, run:
+
+```powershell
+npm --prefix frontend ci
+$env:VITE_MOCK = "false"
+$env:VITE_API_URL = "https://<api-id>.execute-api.ap-southeast-2.amazonaws.com"
+python scripts/deploy_frontend.py
+```
+
+The script builds and uploads `frontend/dist` to Amplify's `main` branch, waits for the deployment and checks that the entry page and its JavaScript asset load. To verify status, bilingual citations, feedback and vehicle results in the deployed browser, run `node frontend/test-live.mjs`.
 
 ## Evaluation
 
