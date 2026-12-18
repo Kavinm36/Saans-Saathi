@@ -82,22 +82,36 @@ def ask_api(url: str, row: dict) -> tuple[str, str, list[str]]:
     return data["mode"], data["answer"], [c["order_no"] for c in data["citations"]]
 
 
+def p(values: list[float], pct: int) -> float:
+    """Nearest-rank percentile."""
+    ranked = sorted(values)
+    return ranked[max(0, -(-pct * len(ranked) // 100) - 1)]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--local", action="store_true")
     target.add_argument("--api", metavar="URL")
+    parser.add_argument("--verified-only", action="store_true", help="only rows with verified_by_human = yes")
     args = parser.parse_args()
 
     rows = load()
+    if args.verified_only:
+        rows = [r for r in rows if r["verified_by_human"] == "yes"]
+        if not rows:
+            print("no rows have verified_by_human = yes")
+            return 1
     if args.local:
         rows = [r for r in rows if r["expected_mode"] == "rules"]
-    results, passed = [], 0
+    results, passed, seconds = [], 0, []
     for row in rows:
+        started = time.time()
         try:
             found = problems(row, *(ask_local(row) if args.local else ask_api(args.api, row)))
         except Exception as error:  # one bad call must not stop the run
             found = [f"{type(error).__name__}: {error}"]
+        seconds.append(time.time() - started)
         passed += not found
         results.append(f"| {row['id']} | {'FAIL' if found else 'PASS'} | {'; '.join(found) or '-'} |")
 
@@ -105,7 +119,8 @@ def main() -> int:
     mode = "local (rules questions only)" if args.local else "api"
     report = "\n".join([f"# Eval {time.strftime('%Y-%m-%d %H:%M')} — {mode}", "",
                         "| id | result | problems |", "|---|---|---|", *results, "",
-                        f"Total: {passed}/{len(rows)}. Rows not yet human-verified: {unverified}.", ""])
+                        f"Total: {passed}/{len(rows)}. Rows not yet human-verified: {unverified}.",
+                        f"Latency: p50 {p(seconds, 50):.2f} s, p95 {p(seconds, 95):.2f} s, max {max(seconds):.2f} s.", ""])
     out = ROOT / "eval" / f"results_{time.strftime('%Y%m%d_%H%M%S')}.md"
     out.write_text(report, encoding="utf-8", newline="\n")
     sys.stdout.reconfigure(encoding="utf-8")
