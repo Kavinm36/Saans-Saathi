@@ -137,3 +137,33 @@ def test_current_stage_answer_accepts_dynamodb_decimals():
     seed = json.loads((app.VEHICLE_DIR / "grap_state.json").read_text(encoding="utf-8"))
     result = answer({**seed, "latest_order_page": Decimal(1)})
     assert json.loads(json.dumps(result))["citations"][1]["page"] == 1
+
+
+def test_section_of_finds_the_stage_heading_before_the_chunk(fake):
+    text = ("=== PAGE 20 ===\nStage II – ‘Very Poor’ Air Quality\n1. Intensify sweeping.\n"
+            "=== PAGE 22 ===\nStage III – ‘Severe’ Air Quality\n1. Close down stone crushers.")
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(text.encode())}
+    assert app.section_of(chunk("Intensify sweeping.")) == "II"
+    assert app.section_of(chunk("Close down stone crushers.")) == "III"
+    assert app.section_of(chunk("Stage III – ‘Severe’ Air Quality 1. Close")) == "III"
+    assert app.section_of(chunk("Not in the text")) is None
+
+
+def test_check_line_is_stripped_and_none_declines(fake):
+    reply(fake, "CHECK: stone crushers | 1\n\"Close down operations of stone crushers\" Stage III.\nSOURCES: 1")
+    data = ask("Is stone crushing allowed in Stage III?")
+    assert data["mode"] == "rag" and data["answer"].startswith("\"Close down")
+    reply(fake, "CHECK: CNG autos | none\nCNG autos are allowed.\nSOURCES: 1")
+    assert ask("CNG auto in Delhi — allowed in Stage IV?")["mode"] == "declined"
+
+
+def test_higher_stage_excerpts_are_dropped_for_a_lower_stage_question(fake):
+    text = ("=== PAGE 22 ===\nStage III – ‘Severe’ Air Quality\n1. Hybrid classes up to class V.\n"
+            "=== PAGE 27 ===\nStage IV – ‘Severe +’ Air Quality\n4. Hybrid classes from class VI to IX and XI.")
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(text.encode())}
+    fake.retrieve.return_value = {"retrievalResults": [chunk("4. Hybrid classes from class VI to IX and XI."),
+                                                       chunk("1. Hybrid classes up to class V.")]}
+    reply(fake, "\"1. Hybrid classes up to class V.\" Stage III.\nSOURCES: 1")
+    data = ask("Which classes go hybrid under Stage III?")
+    sent = fake.converse.call_args.kwargs["messages"][0]["content"][0]["text"]
+    assert "class VI to IX" not in sent and "up to class V" in sent and data["citations"][0]["page"] == 22

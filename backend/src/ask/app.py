@@ -9,7 +9,7 @@ from typing import Any
 import boto3
 
 from ask import current as in_force
-from ask.rules import route
+from ask.rules import asked_stage, route
 from common.ddb import table
 from common.http import DISCLAIMER, read_body, respond
 from vehicle.app import HERE as VEHICLE_DIR, pdf_url
@@ -23,16 +23,27 @@ HINGLISH = re.compile(r"\b(kya|hai|hain|kar|sakte|sakta|sakti|gaadi|gadi|aaj|nah
                       re.I)
 TODAY = re.compile(r"\b(today|current(ly)?|now|in force)\b|आज|अभी|वर्तमान", re.I)
 MARKER = re.compile(r"=== PAGE (\d+) ===")
+HEADING = re.compile(r"Stage (I|II|III|IV) [–-] ‘")  # schedule section heading, e.g. "Stage III – ‘Severe’"
 SYSTEM = """You answer questions about GRAP (Graded Response Action Plan) for Delhi-NCR using ONLY the
 numbered excerpts from official CAQM orders.
 - Use only facts stated in the excerpts. Never use outside knowledge. Never guess.
 - If the excerpts do not answer the question, or it is about a place outside Delhi-NCR, or it asks for
   something other than what GRAP orders say, reply exactly: DECLINE
+- Also reply exactly DECLINE if: no excerpt explicitly names the specific thing asked about (a rule
+  about trucks does not answer a question about autos; a rule about classes does not answer one about
+  sports); the question asks for a forecast or prediction; the answer needs details of the user's own
+  case; or it asks what is actually happening today rather than what the orders say.
+- Excerpts marked "schedule section: Stage X" list Stage X actions. Actions of lower stages stay in force
+  at higher stages; never apply a higher stage's action to a lower stage.
 - First quote the key clause(s) from the excerpts word for word, in English, inside quotation marks
-  ("..."). Copy them exactly: no paraphrase, no translation, no change of spelling or punctuation.
+  ("..."). Copy each whole clause exactly: no "...", no paraphrase, no translation, no change of spelling
+  or punctuation.
 - Then explain in 1-2 short sentences in {language}, saying which GRAP stage the answer applies to.
 - At most 150 words.
+- First line: CHECK: <the specific thing asked about> | <number of the excerpt that explicitly names it,
+  or none>. If none, the next line is DECLINE.
 - Last line: SOURCES: <comma-separated numbers of the excerpts you used>"""
+ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4}
 _texts: dict[str, str] = {}
 
 
@@ -72,14 +83,26 @@ def flat(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def page_of(chunk: dict[str, Any]) -> int | None:
-    """Last page marker before the chunk in its clean text (a 300-token chunk rarely holds one)."""
+def clean_text(chunk: dict[str, Any]) -> str:
     name = chunk["metadata"]["source_file"]
     if name not in _texts:
         obj = boto3.client("s3").get_object(Bucket=os.environ["CORPUS_BUCKET"],
                                             Key=f"clean/{name.removesuffix('.pdf')}.txt")
         _texts[name] = flat(obj["Body"].read().decode("utf-8"))
-    text, part = _texts[name], flat(chunk["content"]["text"])
+    return _texts[name]
+
+
+def section_of(chunk: dict[str, Any]) -> str | None:
+    """The schedule's stage section the chunk sits in: last stage heading before (or inside) it."""
+    text, part = clean_text(chunk), flat(chunk["content"]["text"])
+    at = text.find(part[:80])
+    headings = HEADING.findall(text[:at] + part[:200]) if at >= 0 else HEADING.findall(part[:200])
+    return headings[-1] if headings else None
+
+
+def page_of(chunk: dict[str, Any]) -> int | None:
+    """Last page marker before the chunk in its clean text (a 300-token chunk rarely holds one)."""
+    text, part = clean_text(chunk), flat(chunk["content"]["text"])
     at = text.find(part[:80])
     before = MARKER.findall(text[:at]) if at >= 0 else []
     inside = MARKER.findall(part)
@@ -102,15 +125,26 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     seen: set[str] = set()
     chunks = [c for c in chunks if c.get("score", 1) >= floor
               and not (flat(c["content"]["text"]) in seen or seen.add(flat(c["content"]["text"])))][:8]
+    stage = asked_stage(question_en)
+    if stage:  # golden rule 2 runs upward only: a higher stage's action never applies to a lower stage
+        chunks = [c for c in chunks if ROMAN.get(section_of(c) or "", 0) <= stage]
     if not chunks:
         return {"mode": "declined", "citations": []}
-    excerpts = "\n\n".join(f"[{i}] {c['metadata']['order_no']} ({c['metadata']['date']})\n"
+    def label(c: dict[str, Any]) -> str:
+        section = section_of(c)
+        return f" — schedule section: Stage {section}" if section else ""
+    excerpts = "\n\n".join(f"[{i}] {c['metadata']['order_no']} ({c['metadata']['date']}){label(c)}\n"
                            f"{flat(c['content']['text'])}" for i, c in enumerate(chunks, 1))
     note = (f"Stage in force today: Stage {current['stage']} since {current['since']} "
             f"(order {current['order_no']}); latest order {current.get('latest_order_no', current['order_no'])} "
             f"dated {current.get('latest_order_date', current['since'])}.")
     reply = converse(SYSTEM.format(language="Hindi (Devanagari script)" if lang == "hi" else "English"),
                      f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}", 600)
+    check = re.match(r"\s*CHECK:[^\n]*\|\s*(\S[^\n]*)\n?", reply)
+    if check:
+        reply = reply[check.end():].strip()
+    if check and not re.search(r"\d", check.group(1)):  # the model found no excerpt naming the subject
+        reply = "DECLINE"
     used = re.search(r"SOURCES:(.*)$", reply, re.S)  # the model writes "1, 4" or "[1], [4]"
     picked = [chunks[int(n) - 1] for n in re.findall(r"\d+", used.group(1)) if 0 < int(n) <= len(chunks)] \
         if used else []
