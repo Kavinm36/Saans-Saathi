@@ -1,6 +1,6 @@
 # Task plan: backend deploy (ap-southeast-2)
 ## Next Step
-Deploy G4 (needs human OK), invoke AqiIngest once, check /status has aqi.updated_at within 2 h. Then G6 fix loop on
+Read docs/SESSION_REPORT_2026-12-18.md first. Deploy G4 (needs human OK), invoke AqiIngest once, check /status has aqi.updated_at within 2 h. Then G6 fix loop on
 eval 17/40.
 
 ### Done (2026-12-18)
