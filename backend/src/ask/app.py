@@ -388,11 +388,23 @@ def _ask(body: dict[str, Any]) -> dict[str, Any]:
     })
 
 
+def _feedback(body: dict[str, Any]) -> dict[str, Any]:
+    answer_id, helpful, question = body.get("answer_id"), body.get("helpful"), body.get("question", "")
+    # bool check: isinstance(1, bool) is False, so 1/0 are rejected
+    if not isinstance(answer_id, str) or not answer_id.strip() or not isinstance(helpful, bool) \
+            or not isinstance(question, str):
+        return respond({"error": "need answer_id (string), helpful (boolean), question (string)"}, 400)
+    table("FEEDBACK_TABLE").put_item(Item={
+        "answer_id": answer_id[:100], "helpful": helpful, "question": question[:1000],
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%S+05:30", time.gmtime(time.time() + 19800)),
+    })
+    return respond({"ok": True})
+
+
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     body = read_body(event)
     if body is None:
         return respond({"error": "invalid JSON body"}, 400)
     if str(event.get("rawPath", "")).endswith("/feedback"):
-        # G0 stub: not stored yet.
-        return respond({"ok": True})
+        return _feedback(body)
     return _ask(body)

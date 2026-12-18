@@ -48,6 +48,7 @@ Resources:
           MIN_SCORE: "0.4"
       Policies:
         - DynamoDBReadPolicy: {TableName: !Ref GrapStateTable}
+        - DynamoDBWritePolicy: {TableName: !Ref FeedbackTable}
         - S3ReadPolicy: {BucketName: !Ref CorpusBucket}
         - Statement:
             - Effect: Allow
