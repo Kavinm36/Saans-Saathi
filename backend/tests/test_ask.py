@@ -41,9 +41,9 @@ def reply(client: MagicMock, text: str) -> None:
 
 
 def test_rag_answer_cites_page_from_clean_text(fake):
-    reply(fake, "Stage III: stone crushers close down.\nSOURCES: 1")
+    reply(fake, "\"Stone crushers shall close down operations\" Stage III.\nSOURCES: 1")
     data = ask("Is stone crushing allowed in Stage III?")
-    assert data["mode"] == "rag" and data["answer"].endswith(": Stage III: stone crushers close down.")
+    assert data["mode"] == "rag" and data["answer"].endswith("Stage III.")
     assert data["citations"] == [{"order_no": "Direction No. 104", "date": "2026-09-29",
                                   "title": "Revised Schedule", "page": 2, "url": "https://signed.example/x.pdf"}]
 
@@ -153,9 +153,9 @@ def test_section_of_finds_the_stage_heading_before_the_chunk(fake):
 
 
 def test_check_line_is_stripped_and_none_declines(fake):
-    reply(fake, "CHECK: stone crushers | 1\n\"Close down operations of stone crushers\" Stage III.\nSOURCES: 1")
+    reply(fake, "CHECK: stone crushers | 1\n\"Stone crushers shall close down operations\" Stage III.\nSOURCES: 1")
     data = ask("Is stone crushing allowed in Stage III?")
-    assert data["mode"] == "rag" and data["answer"].startswith("If Stage III is invoked") and "\"Close down" in data["answer"]
+    assert data["mode"] == "rag" and data["answer"].startswith("If Stage III is invoked") and "CHECK" not in data["answer"]
     reply(fake, "CHECK: CNG autos | none\nCNG autos are allowed.\nSOURCES: 1")
     assert ask("CNG auto in Delhi — allowed in Stage IV?")["mode"] == "declined"
 
@@ -196,11 +196,12 @@ def test_reply_without_a_verbatim_quote_is_retried_once(fake):
     assert "\"Stone crushers shall close" in data["answer"] and fake.converse.call_count == 2
 
 
-def test_quotes_verbatim_rejects_elision_and_paraphrase():
-    source = "Stone crushers shall close down operations in entire NCR."
-    assert app.quotes_verbatim("“stone crushers shall close down operations” in Stage III", source)
-    assert not app.quotes_verbatim("\"Stone crushers shall ... in entire NCR\"", source)
-    assert not app.quotes_verbatim("\"Stone crushers must stop working everywhere\"", source)
+def test_postcheck_rejects_elision_and_paraphrase():
+    from ask import postcheck
+    sources = {"d.pdf": postcheck.Source.build("d.pdf", CLEAN)}
+    assert postcheck.check("“Stone crushers shall close down operations” here.", sources, 2, None, "en")
+    assert not postcheck.check("\"Stone crushers shall ... in entire NCR\" here.", sources, 2, None, "en")
+    assert not postcheck.check("\"Stone crushers must stop working everywhere\" here.", sources, 2, None, "en")
 
 
 def test_router_quotes_every_rule_when_verdict_depends_on_one_detail():

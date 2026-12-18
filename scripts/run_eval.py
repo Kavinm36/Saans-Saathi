@@ -79,7 +79,11 @@ def ask_api(url: str, row: dict) -> tuple[str, str, list[str]]:
         data=json.dumps({"question": row["question"], "lang": "auto"}).encode())
     with urllib.request.urlopen(request, timeout=35) as response:
         data = json.load(response)
+    LAST["response"] = data  # kept for --save
     return data["mode"], data["answer"], [c["order_no"] for c in data["citations"]]
+
+
+LAST: dict = {}
 
 
 def p(values: list[float], pct: int) -> float:
@@ -94,6 +98,7 @@ def main() -> int:
     target.add_argument("--local", action="store_true")
     target.add_argument("--api", metavar="URL")
     parser.add_argument("--verified-only", action="store_true", help="only rows with verified_by_human = yes")
+    parser.add_argument("--save", metavar="JSONL", help="append full responses (the accuracy audit's d-set format)")
     args = parser.parse_args()
 
     rows = load()
@@ -104,7 +109,10 @@ def main() -> int:
             return 1
     if args.local:
         rows = [r for r in rows if r["expected_mode"] == "rules"]
-    results, passed, seconds = [], 0, []
+    results, passed, seconds, saved = [], 0, [], []
+    run = 1
+    if args.save and Path(args.save).exists():
+        run += max((json.loads(line)["run"] for line in Path(args.save).open(encoding="utf-8")), default=0)
     for row in rows:
         started = time.time()
         try:
@@ -112,6 +120,9 @@ def main() -> int:
         except Exception as error:  # one bad call must not stop the run
             found = [f"{type(error).__name__}: {error}"]
         seconds.append(time.time() - started)
+        if args.save and LAST:
+            saved.append({"id": row["id"], "run": run, "question": row["question"],
+                          "response": LAST.pop("response"), "seconds": round(seconds[-1], 2)})
         passed += not found
         results.append(f"| {row['id']} | {'FAIL' if found else 'PASS'} | {'; '.join(found) or '-'} |")
 
@@ -123,6 +134,9 @@ def main() -> int:
                         f"Latency: p50 {p(seconds, 50):.2f} s, p95 {p(seconds, 95):.2f} s, max {max(seconds):.2f} s.", ""])
     out = ROOT / "eval" / f"results_{time.strftime('%Y%m%d_%H%M%S')}.md"
     out.write_text(report, encoding="utf-8", newline="\n")
+    if args.save:
+        with Path(args.save).open("a", encoding="utf-8", newline="\n") as handle:
+            handle.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in saved)
     sys.stdout.reconfigure(encoding="utf-8")
     print(f"{report}\nsaved {out.relative_to(ROOT)}")
     return 0 if rows else 1

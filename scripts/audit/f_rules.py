@@ -18,8 +18,8 @@ Reference interpretations (stated, not taken from the app):
     is applied there too, and disagreements that hinge on this are marked as interpretation.
   - items 5-7 and S4 items 1-2 are about plying in / entering Delhi, so they need district == Delhi.
   - S4 item 1 ("Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi") has no registration condition.
-    Default reading (ENTRY=outside): only an HGV registered outside Delhi is "entering". Plain reading
-    (ENTRY=any, set env AUDIT_ENTRY=any): every HGV in Delhi, Delhi-registered too. Both are reported.
+    Default reading (ENTRY=any, the team's M-2 decision): every HGV in Delhi, Delhi-registered too, is stopped.
+    Alternative (set env AUDIT_ENTRY=outside): only an HGV registered outside Delhi is "entering".
 
 The deployed code is the system under test: the VehicleFunction package downloaded from Lambda runs
 locally with Bedrock rewording switched off (the verdict never depends on it). A live sample through
@@ -37,7 +37,7 @@ from audit_common import OUT, calls_used, vehicle_check
 sys.stdout.reconfigure(encoding="utf-8")
 PACKAGE = Path(sys.argv[1])  # unzipped deployed VehicleFunction code
 LIVE_SAMPLE = int(sys.argv[2]) if len(sys.argv) > 2 else 40
-ENTRY = os.environ.get("AUDIT_ENTRY", "outside")
+ENTRY = os.environ.get("AUDIT_ENTRY", "any")
 
 TYPES = ["car", "two_wheeler", "goods", "bus", "taxi"]
 FUELS = ["petrol", "diesel", "cng", "electric"]
@@ -153,7 +153,7 @@ def main() -> int:
                      "local": local["verdict"], "same": same})
     print(f"F live sample: {sum(x['same'] for x in live)}/{len(live)} match the local package; "
           f"calls used {calls_used()}/400")
-    (OUT / ("f_rules.json" if ENTRY == "outside" else "f_rules_entry_any.json")).write_text(json.dumps({"total": total, "agree": ok, "disagreements": disagreements,
+    (OUT / ("f_rules.json" if ENTRY == "any" else "f_rules_entry_outside.json")).write_text(json.dumps({"total": total, "agree": ok, "disagreements": disagreements,
                                                   "live_sample": live}, indent=1, ensure_ascii=False),
                                       encoding="utf-8")
     return 0

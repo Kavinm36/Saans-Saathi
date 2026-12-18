@@ -6,6 +6,7 @@ eval/audit/calls.json so separate scripts share one budget.
 import csv
 import functools
 import json
+import os
 import re
 import subprocess
 import time
@@ -17,8 +18,9 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "eval" / "audit"
 OUT.mkdir(parents=True, exist_ok=True)
 API = "https://1wkvd4k37a.execute-api.ap-southeast-2.amazonaws.com"
-CAP = 400
-COUNTER = OUT / "calls.json"
+# the audit ran with cap 400 (calls.json); the fix round has its own budget (AUDIT_CAP=250 AUDIT_COUNTER=calls_fixes.json)
+CAP = int(os.environ.get("AUDIT_CAP", "400"))
+COUNTER = OUT / os.environ.get("AUDIT_COUNTER", "calls.json")
 
 
 def calls_used() -> int:

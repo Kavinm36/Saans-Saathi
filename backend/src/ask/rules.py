@@ -108,7 +108,8 @@ def route(question_en: str, current: int) -> dict[str, Any] | None:
             english += more_en
             hindi += more_hi
         return {"mode": "rules", "en": " ".join(english), "hi": " ".join(hindi),
-                "citations": [cite([rule], url)["citation"] for rule in rules[:1]]}
+                "citations": list({(c["order_no"], c["page"]): c for c in
+                                   (cite([rule], url)["citation"] for rule in rules)}.values())}  # every quoted rule
 
     need = ", ".join(missing)
     return {"mode": "declined",

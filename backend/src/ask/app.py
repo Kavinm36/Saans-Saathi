@@ -9,6 +9,7 @@ from typing import Any
 import boto3
 
 from ask import current as in_force
+from ask import postcheck
 from ask.rules import asked_stage, route
 from common.bedrock import DETERMINISTIC, NOVA_FIELDS
 from common.ddb import table
@@ -35,8 +36,11 @@ numbered excerpts from official CAQM orders.
   about hotels does not answer a question about restaurants); the question asks about the future; the
   answer depends on facts about the user's own situation that the excerpts cannot know; or it asks what
   is actually happening on the ground rather than what the orders say.
-- Excerpts marked "schedule section: Stage X" list Stage X actions. Actions of lower stages stay in force
-  at higher stages; never apply a higher stage's action to a lower stage.
+- An excerpt whose header says "section: Stage X" lists Stage X actions (the header is not part of the
+  text: never quote it). Actions of lower stages stay in force at higher stages; never apply a higher
+  stage's action to a lower stage.
+- If a clause says "may consider", "may take" or "take a decision on", it is discretionary: say so, and never
+  call it mandatory, compulsory, required or directed.
 - First quote, word for word, in English, inside quotation marks ("..."), every clause in the excerpts
   that bears on the question (often two neighbouring numbered items), not just one. Copy each whole clause exactly, with its heading, list items, exemptions and conditions: no
   "...", no paraphrase, no translation, no change of spelling or punctuation.
@@ -76,16 +80,25 @@ def widened(chunk: dict[str, Any]) -> str:
     return MARKER.sub(" ", text[start:end]).strip()
 
 
-def rerank(question_en: str, chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+# M-3: "what should people do" is answered by each stage's citizen charter, which shares few words with it
+PUBLIC = re.compile(r"\b(people|public|citizens?|residents?|common man|ordinary|individuals?|households?|"
+                    r"what should (i|we))\b", re.I)
+CHARTER = re.compile(r"\bCHARTER\b|\bPeople to\b|\bcitizen", re.I)
+
+
+def rerank(question_en: str, chunks: list[dict[str, Any]], stage: int | None = None) -> list[dict[str, Any]]:
     """Vector score plus the share of the question's content words found in the chunk.
     Long schedule lists bury a single item (e.g. brick kilns) deep in the vector ranking."""
-    asked = words(question_en)
+    asked, public = words(question_en), bool(PUBLIC.search(question_en))
     if not asked:
         return chunks
     def score(c: dict[str, Any]) -> float:
         # Direction 104 is the schedule itself; stage orders only repeat parts of it
         own = SCHEDULE_BONUS if c["metadata"]["source_file"] == DATA["order"]["file"] else 0
-        return c.get("score", 0) + own + 0.3 * len(asked & words(c["content"]["text"])) / len(asked)
+        charter = 0.3 if public and CHARTER.search(c["content"]["text"]) else 0
+        if charter and stage and ROMAN.get(section_of(c) or "", 0) == stage:
+            charter += 0.1  # the asked stage's charter, not a lower stage's
+        return c.get("score", 0) + own + charter + 0.3 * len(asked & words(c["content"]["text"])) / len(asked)
     return sorted(chunks, key=score, reverse=True)
 
 
@@ -151,22 +164,22 @@ def page_of(chunk: dict[str, Any]) -> int | None:
     return int(before[-1]) if before else int(inside[0]) if inside else None
 
 
+def source(chunk: dict[str, Any]) -> postcheck.Source:
+    return postcheck.Source.build(chunk["metadata"]["source_file"], clean_text(chunk))  # clean_text is cached
+
+
 def citation(chunk: dict[str, Any]) -> dict[str, Any]:
     meta = chunk["metadata"]
     return {"order_no": meta["order_no"], "date": meta["date"], "title": meta.get("subject", ""),
             "page": page_of(chunk), "url": pdf_url(meta["source_file"])}
 
 
+NOT_FOUND = re.compile(r"\b(not|isn't|is not|are not|aren't) (specified|mentioned|stated|provided|given|available|"
+                       r"specifically mentioned)\b[^.]{0,60}\b(excerpts?|documents?|orders?|schedule|text)\b"
+                       r"|\b(excerpts?|documents?|orders?) (do|does) not (specify|mention|state|say|provide)", re.I)
 QUOTE = re.compile(r"[\"“]([^\"”]{20,})[\"”]")
 RETRY = ("\n\nYour previous reply did not quote an excerpt word for word (or shortened a quote with ...). "
          "Reply again: first the exact English clause in quotation marks, then the explanation.")
-
-
-def quotes_verbatim(reply: str, excerpts: str) -> bool:
-    """Fix 3, enforced: at least one quote copied exactly from the excerpts, none shortened with '...'."""
-    spans = [flat(s).casefold() for s in QUOTE.findall(reply.split("SOURCES:")[0])]
-    source = flat(excerpts).casefold()
-    return bool(spans) and not any("..." in s or "…" in s for s in spans) and any(s in source for s in spans)
 
 
 def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
@@ -185,12 +198,12 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     stage = asked_stage(question_en) or (current["stage"] if TODAY.search(question_en) else None)
     if stage:  # golden rule 2 runs upward only: a higher stage's action never applies to a lower stage
         chunks = [c for c in chunks if ROMAN.get(section_of(c) or "", 0) <= stage]
-    chunks = rerank(question_en, chunks)[:8]
+    chunks = rerank(question_en, chunks, stage)[:8]
     if not chunks:
         return {"mode": "declined", "citations": []}
     def label(c: dict[str, Any]) -> str:
         section = section_of(c)
-        return f" — schedule section: Stage {section}" if section else ""
+        return f" | section: Stage {section}" if section else ""
     excerpts = "\n\n".join(f"[{i}] {c['metadata']['order_no']} ({c['metadata']['date']}){label(c)}\n"
                            f"{widened(c)}" for i, c in enumerate(chunks, 1))
     note = (f"Stage in force today: Stage {current['stage']} since {current['since']} "
@@ -198,29 +211,31 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
             f"dated {current.get('latest_order_date', current['since'])}.")
     system = SYSTEM.format(language="Hindi (Devanagari script)" if lang == "hi" else "English")
     prompt = f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}"
-    reply = converse(system, prompt, 1000)
-    if "DECLINE" not in reply.upper() and not quotes_verbatim(reply, excerpts):
-        reply = converse(system, prompt + RETRY, 1000)  # one retry; a second miss is kept as it is
-    check = re.match(r"\s*CHECK:[^\n]*\|\s*(\S[^\n]*)\n?", reply)
-    if check:
-        reply = reply[check.end():].strip()
-    if check and not re.search(r"\d", check.group(1)):  # the model found no excerpt naming the subject
-        reply = "DECLINE"
-    used = re.search(r"SOURCES:(.*)$", reply, re.S)  # the model writes "1, 4" or "[1], [4]"
-    picked = [chunks[int(n) - 1] for n in re.findall(r"\d+", used.group(1)) if 0 < int(n) <= len(chunks)] \
-        if used else []
-    if reply.strip().upper().startswith("DECLINE") or not picked:  # no citation = no answer
+    # Direction 104 first: a quote also found in a stage order's schedule copy is cited from the schedule
+    ordered = sorted(chunks, key=lambda c: c["metadata"]["source_file"] != DATA["order"]["file"])
+    sources = {c["metadata"]["source_file"]: source(c) for c in ordered}
+    by_file = {c["metadata"]["source_file"]: c for c in reversed(chunks)}
+    checked = None
+    for attempt in (prompt, prompt + RETRY):  # one regeneration when no quote survives the checks
+        reply = converse(system, attempt, 1000)
+        check = re.match(r"\s*CHECK:[^\n]*\|\s*(\S[^\n]*)\n?", reply)
+        if check and not re.search(r"\d", check.group(1)):  # the model found no excerpt naming the subject
+            break
+        if (reply[check.end():] if check else reply).strip().upper().startswith("DECLINE"):
+            break
+        if NOT_FOUND.search(reply):  # the model says the excerpts do not answer it: no answer (golden rule 5)
+            break
+        checked = postcheck.check(reply, sources, current["stage"], asked_stage(question_en), lang)
+        if checked:
+            break
+    if not checked:  # no verbatim quote = no citation = no answer
         return {"mode": "declined", "citations": [citation(chunks[0])]}
-    unique = {(c["order_no"], c["page"]): c for c in map(citation, picked)}
-    answer = reply[:used.start()].strip()
-    asked = asked_stage(question_en)
-    if asked and asked > current["stage"]:  # golden rule 1: a higher stage is only a "what if"
-        name = ["", "I", "II", "III", "IV"][asked]
-        answer = (f"यदि चरण {name} लागू होता है (आज चरण {['', 'I', 'II', 'III', 'IV'][current['stage']]} लागू है): "
-                  if lang == "hi" else
-                  f"If Stage {name} is invoked (Stage {['', 'I', 'II', 'III', 'IV'][current['stage']]} is in force "
-                  f"today): ") + answer
-    return {"mode": "rag", "answer": answer, "citations": list(unique.values())}
+    cites = []
+    for file, page in checked["cites"]:
+        meta = by_file[file]["metadata"]
+        cites.append({"order_no": meta["order_no"], "date": meta["date"], "title": meta.get("subject", ""),
+                      "page": page, "url": pdf_url(file)})
+    return {"mode": "rag", "answer": checked["answer"], "citations": cites}
 
 
 def declined_text(citations: list[dict[str, Any]], lang: str) -> str:
@@ -232,19 +247,43 @@ def declined_text(citations: list[dict[str, Any]], lang: str) -> str:
             else f"Not sure — please read order {c['order_no']} ({c['date']}).")
 
 
+# M-6: GRAP orders set no fine amounts (Stage I item 9 only says "levying maximum penalty"): never guess one
+FINE = re.compile(r"\b(fined|penalt(y|ies)|challans?|compound(ing)? fee)\b|\bfines?\b(?!\s+(to|if|for me)\b)", re.I)
+FINE_HI = re.compile(r"जुर्माना|जुर्माने|चालान|दंड")
+
+
+def fine_decline(lang: str) -> dict[str, Any]:
+    order = DATA["order"]
+    cite = {"order_no": order["order_no"], "date": order["date"], "title": order["title"], "page": 14,
+            "url": pdf_url(order["file"])}
+    answer = (f"पक्का नहीं — GRAP आदेशों में जुर्माने की राशि नहीं दी गई है। कृपया आदेश {order['order_no']} "
+              f"({order['date']}) पढ़ें और यातायात पुलिस से पुष्टि करें।" if lang == "hi" else
+              f"Not sure — GRAP orders do not state fine amounts. Please read order {order['order_no']} "
+              f"({order['date']}) and check with the traffic police.")
+    return {"mode": "declined", "answer": answer, "citations": [cite]}
+
+
 def _ask(body: dict[str, Any]) -> dict[str, Any]:
     question = str(body.get("question") or "").strip()
     if not question:
         return respond({"error": "question is required"}, 400)
     started, answer_id = time.time(), str(uuid.uuid4())
     lang, current = detect(question, body.get("lang")), state()
+    fixed = None
     try:
         question_en = question if lang == "en" else converse(
             "Translate the user's question to English. Output only the translation.", question, 200)
-        ruled = route(question_en, current["stage"]) or (
-            in_force.answer(current) if in_force.asks_current(question, question_en) else None)
-        result = ({**ruled, "answer": ruled["hi" if lang == "hi" else "en"]} if ruled
-                  else rag(question_en, lang, current))
+        fixed = in_force.premise(question_en, current)  # M-5: correct a wrong-stage premise first
+        if fixed:
+            question_en = fixed["question_en"]
+        if FINE.search(question_en) or FINE_HI.search(question):
+            result = fine_decline(lang)
+        else:
+            ruled = route(question_en, current["stage"]) or (
+                in_force.answer(current) if in_force.asks_current(question if not fixed else "", question_en)
+                else None)
+            result = ({**ruled, "answer": ruled["hi" if lang == "hi" else "en"]} if ruled
+                      else rag(question_en, lang, current))
     except Exception as error:
         log.exception("ask failed: %r", error)
         order = DATA["order"]  # point at the schedule itself rather than answer
@@ -253,6 +292,12 @@ def _ask(body: dict[str, Any]) -> dict[str, Any]:
             "page": DATA["general"]["page"], "url": pdf_url(order["file"])}]}
     if result["mode"] == "declined" and "answer" not in result:
         result["answer"] = declined_text(result["citations"], lang)
+    if fixed:
+        result["answer"] = fixed["hi" if lang == "hi" else "en"] + "\n\n" + result["answer"]
+        order = {"order_no": current["order_no"], "date": current["since"], "title": current.get("order_title", ""),
+                 "page": 1, "url": pdf_url(current["order_file"])}
+        if not any(c["order_no"] == order["order_no"] for c in result["citations"]):
+            result["citations"] = [order] + result["citations"]
     log.info(json.dumps({"answer_id": answer_id, "lang": lang, "mode": result["mode"],
                          "citations": [(c["order_no"], c["page"]) for c in result["citations"]],
                          "ms": int((time.time() - started) * 1000)}, ensure_ascii=False))

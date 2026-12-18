@@ -6,7 +6,7 @@
 import json
 import sys
 
-from audit_common import OUT, ask, calls_used, dump, rows
+from audit_common import CAP, OUT, ask, calls_used, dump, rows
 
 sys.stdout.reconfigure(encoding="utf-8")
 which = sys.argv[1]
@@ -24,4 +24,4 @@ for job in jobs:
         records.append({**job, "error": repr(error)})
         print("  ERROR", job, error)
 dump(f"answers_{which}.jsonl", records)
-print(f"done {which}: {len(records)} answers, Bedrock-backed calls used {calls_used()}/400")
+print(f"done {which}: {len(records)} answers, Bedrock-backed calls used {calls_used()}/{CAP}")

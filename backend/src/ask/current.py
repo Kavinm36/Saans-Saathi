@@ -51,3 +51,35 @@ def answer(current: dict[str, Any]) -> dict[str, Any]:
     en.append("The stage is set by CAQM orders, not by the AQI number.")
     hi.append("चरण CAQM आदेश से तय होता है, AQI संख्या से नहीं।")
     return {"mode": "rules", "en": " ".join(en), "hi": " ".join(hi), "citations": citations}
+
+
+# M-5: "Now that Stage III is in force, ..." assumes a stage that is not in force: correct it before answering
+# a lead-in ("now that", "since", ...) or a today/now marker makes it a premise; "if/when Stage III is invoked"
+# is a hypothetical and stays a question about that stage
+_STAGE_ON = (r"(?:the\s+)?(?:grap\s+)?stage[- ]?(iv|iii|ii|i|[1-4])\s+(?:is|has been|have been)\s+(?:now\s+)?"
+             r"(?:in force|active|invoked|imposed|applicable|in effect|implemented|enforced)")
+PREMISE = re.compile(r"(?:\b(?:now that|given that|since|because|as)\s+" + _STAGE_ON +
+                     r"(?:\s+(?:today|now|currently))?|(?<!\bif )(?<!\bwhen )(?<!\bonce )(?<!\bwhenever )"
+                     r"(?<!\bcase )(?<!\bsuppose )(?<!\buntil )(?<!\bafter )(?<!\bbefore )\b" + _STAGE_ON +
+                     r"\s+(?:today|now|currently))(?:\s+in delhi(?:-ncr)?)?\s*[,;:]?\s*", re.I)
+NUM = {"i": 1, "ii": 2, "iii": 3, "iv": 4}
+
+
+def premise(question_en: str, current: dict[str, Any]) -> dict[str, str] | None:
+    """A correction and the question without the false premise, when it assumes another stage is in force."""
+    m = PREMISE.search(question_en)
+    if not m:
+        return None
+    token = m.group(1).lower()
+    assumed = NUM.get(token) or int(token)
+    if assumed == current["stage"]:
+        return None
+    rest = (question_en[:m.start()] + question_en[m.end():]).strip()
+    if len(re.findall(r"\w+", rest)) < 3:  # nothing left to answer: the stage question itself
+        return None
+    rest = re.sub(r"\?*$", " today?", rest, count=1) if not re.search(r"\btoday\b", rest, re.I) else rest
+    now, wrong, since = ROMAN[current["stage"]], ROMAN[assumed], dotted(current["since"])
+    return {"question_en": rest[0].upper() + rest[1:],
+            "en": f"Correction: Stage {wrong} is not in force. Stage {now} is in force since {since} "
+                  f"(order {current['order_no']}).",
+            "hi": f"सुधार: चरण {wrong} लागू नहीं है। आज चरण {now} {since} से लागू है (आदेश {current['order_no']})।"}

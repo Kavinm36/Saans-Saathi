@@ -33,8 +33,9 @@ def rule(rule_id, page, clause, effect, text_en, types, fuels=ALL_FUELS, bs=ALL_
 
 def diesel_and_petrol_trucks(rule_id, page, clause, text_en):
     """Stage IV entry ban: every HGV except LNG/CNG/electric/BS-VI diesel."""
-    entry = ("Applies to Heavy Goods Vehicles (HGVs) entering Delhi.",
-             "दिल्ली में प्रवेश करने वाले भारी मालवाहक वाहनों (HGV) पर लागू।")
+    # p.27 item 1 has no registration condition (M-2 decision: literal reading, any registration)
+    entry = ("Applies to all Heavy Goods Vehicles (HGVs) entering Delhi, whatever their registration.",
+             "दिल्ली में प्रवेश करने वाले सभी भारी मालवाहक वाहनों (HGV) पर लागू, चाहे उनका पंजीकरण कहीं का भी हो।")
     hgv = {"goods_class": ["HGV"]}
     return [
         rule(f"{rule_id}A", page, clause, "not_allowed", text_en, ["goods"], ["diesel"], OLD, ["Delhi"],

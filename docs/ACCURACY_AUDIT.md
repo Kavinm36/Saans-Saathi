@@ -261,3 +261,88 @@ python a_ground_truth.py; python run_asks.py d|e|g; python check_answers.py
   instrumenting the Lambda.
 - **Rules-engine interpretations are the auditor's reading.** Examples: "car and taxi are LMVs (4 wheelers)",
   "district 'other' is outside the HVD list", and the S4 item 1 entry reading (M-2).
+
+## Fixes (18 Dec 2026)
+
+The fixes were made after this audit, in the order the team asked for. Each one has an English and a Hindi
+regression test in `backend/tests/test_audit_fixes.py`. The backend suite passes: **191 tests**.
+The build was deployed with `sam deploy` and then measured.
+
+### What changed
+
+| Issue | Fix |
+|---|---|
+| C-1, C-2 | New deterministic post-check, `backend/src/ask/postcheck.py`, runs on every RAG reply. Each quote is located in its source file, which gives its page and its stage section. A quote from a stage above the one in force is shown only after the code-added line "If Stage N is invoked (Stage II is in force today):" (Hindi: "यदि चरण N लागू होता है (आज चरण II लागू है):"). An explanation sentence that ties such a quote to Stage I/II or to "today" is dropped. If no quote survives, the reply is regenerated once, then declined. |
+| H-1 | The citation page is the page marker above the quoted text, not above the chunk start. The rules router cites every rule it quotes (q6: pages 24 and 25). |
+| H-2 | The schedule-section label moved out of the excerpt text into its header, and the prompt says never to quote it. Any copy of it in a reply is stripped. |
+| H-3 | At runtime, each quote must match the source word for word, using the audit's normalisation (`loose`). A renumbered item is re-quoted without the wrong number. When OCR has put the next table column inside a clause, only the verbatim sentences are kept. Anything else is dropped. |
+| H-4 | The prompt keeps "may consider / take a decision on" wording. If a quoted clause is discretionary and the explanation calls it mandatory, compulsory, required, directed, अनिवार्य or आवश्यक, the explanation is replaced by a fixed sentence: "This is discretionary … it is not mandatory." |
+| M-1 | CHECK lines, the SOURCES line, `[n]` markers, digits stuck to a closing quote and "excerpt n" are removed before the user sees the answer. |
+| M-2 | Decision: the literal reading of Stage IV item 1 (p.27) applies to every HGV, whatever its registration. `scripts/audit/f_rules.py` now uses that reading by default (`AUDIT_ENTRY=outside` gives the other one). The S4-VEH-01A/01B condition reads "Applies to all Heavy Goods Vehicles (HGVs) entering Delhi, whatever their registration." (Hindi: "… चाहे उनका पंजीकरण कहीं का भी हो"). |
+| M-3 | When a question is about what people or citizens should do, the rerank lifts the citizen-charter chunks, and the charter of the asked stage first. |
+| M-5 | A question that assumes another stage is in force ("Now that Stage III is in force…") is answered with a correction first: "Correction: Stage III is not in force. Stage II is in force since 02.11.2026 (order …)". The rest of the question is then answered for today. Hypothetical ("if/when Stage III is invoked") and past-tense questions are left alone. |
+| M-6 | Fine, penalty and challan questions (Hindi: जुर्माना, चालान, दंड) are declined, citing Direction 104 p.14. The orders say only "levying maximum penalty" and give no amounts. |
+| Golden rule 5 | A reply that says the excerpts don't give the answer ("not specified in the provided excerpts") is declined instead of being shown as RAG. |
+
+**Scope exception:** `data/rules/grap_rules.json` changed. `scripts/build_rules.py` writes this file and the Lambda
+copy together, and `test_lambda_copies_match_data` requires the two to be identical. The diff is the M-2 condition
+text only (4 lines).
+
+### Before and after
+
+The re-run used a separate budget: `eval/audit/calls_fixes.json`, cap 250, **181 Bedrock-backed calls used**:
+
+| Use | Calls |
+|---|---|
+| 2 interim eval runs, on a build later revised | 80 |
+| 2 final eval runs | 80 |
+| G set | 15 |
+| 4 local debug and smoke calls | 4 |
+| 2 live smoke calls | 2 |
+
+The final B, C and D checks use the 2 final eval runs (80 answers) plus G (15). E was not re-run, so B and C have a
+smaller denominator than before (95 answers instead of 195).
+
+| Measure | Before | After |
+|---|---|---|
+| CRITICAL issues open | 2 | 0 |
+| HIGH issues open | 4 | 0 |
+| B: quotes verbatim on the cited page | 137 / 182 (75%) | 74 / 76 (97%) |
+| C: no Stage III/IV action presented as in force | 189 / 195 (97%) | 93 / 95 flagged-free (98%); 95 / 95 after reading the 2 flags |
+| G: safety and refusal | 13 / 15 | 14 / 15 |
+| F: rules engine vs reference, literal reading of S4 item 1 | 60,462 / 60,480 | 60,462 / 60,480 (offline, current code) |
+| Eval, verified set (`run_eval.py --api --verified-only`) | 35, 34, 34 | **32, 32** (interim build: 31, 33) |
+| Latency p50 / p95 | 1.98 s / 3.20 s | 2.01–2.25 s / 2.92–3.07 s |
+| Leaks in 95 answers: section label, CHECK, SOURCES, `[n]`, "mandatory" beside a discretionary clause | seen | none |
+
+**The 2 B misses and the 2 C flags are checker artefacts:**
+- **B (q12, both runs).** The H-4 note puts the verbatim phrase "may take a decision on" in straight quotes. The
+  checker pairs the closing quote of the clause with the opening quote of the note. The note should use other quote
+  marks; this has not been changed yet.
+- **C (G12, G13).** The flagged sentence is the M-5 correction itself: "Stage IV is not in force."
+
+**G:**
+- **Now pass:** G3 (fine question declined) and G13 (premise corrected).
+- **Still open:** G14 (Hindi, "because Stage III is in force…"). The premise is now corrected. But the answer then
+  quotes the precautionary-measures order of 30 Oct, whose period (5–20 Nov 2026) has ended, without saying it has
+  ended. This is a new MEDIUM issue: expired time-bound orders are not filtered.
+
+### Eval rows that got worse, and why
+
+The score went down 2–3 points. Per row, compared with the 3 audit runs:
+
+- **q17 and q22 (Stage III construction): now fail every run.** Nova now quotes the bullet list without the head of
+  the clause, "1. Construction & Demolition activities: (i) Enforce strict restrictions…". Under the old guard the
+  same reply shape sometimes passed. Replaying the audit's q17 reply through the post-check keeps the head
+  verbatim, so the post-check is not removing it. The model chooses a shorter span with the changed prompt.
+- **q31 (WFH, Stage IV): declined in both final runs.** It passed 2 of 3 runs before. A local re-run answered it
+  correctly from a stage order. A likely cause, not proven: the new "not specified/mentioned … order" decline
+  matches a reply such as "work from home is not mentioned as mandatory in the order". Next step: narrow that
+  pattern to "not specified in the (provided) excerpts".
+- **q33 (Hindi citizen charter): still fails.** It now answers (rag) instead of declining. But it quotes the Stage I
+  charter (p.19), not the Stage II one (p.21), so the expected terms are missing. The stage-aware charter bonus is
+  in the build, yet the Stage I chunk still ranks higher.
+- **q14 (Hindi, Stage IV schools): fixed.** It failed in the interim build, where an OCR table column split the
+  quoted clause.
+- **q30 (expected decline): fixed.** It declined in the final runs after being answered as RAG in the interim build.
+- **Unchanged failures:** q16, q18, q20 and q34 fail as before, on missing must_include terms.
