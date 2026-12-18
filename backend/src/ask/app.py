@@ -37,11 +37,11 @@ numbered excerpts from official CAQM orders.
   is actually happening on the ground rather than what the orders say.
 - Excerpts marked "schedule section: Stage X" list Stage X actions. Actions of lower stages stay in force
   at higher stages; never apply a higher stage's action to a lower stage.
-- First quote the key clause(s) from the excerpts word for word, in English, inside quotation marks
-  ("..."). Copy each whole clause exactly, with its heading, list items, exemptions and conditions: no
+- First quote, word for word, in English, inside quotation marks ("..."), every clause in the excerpts
+  that bears on the question (often two neighbouring numbered items), not just one. Copy each whole clause exactly, with its heading, list items, exemptions and conditions: no
   "...", no paraphrase, no translation, no change of spelling or punctuation.
 - Then explain in 1-2 short sentences in {language}, saying which GRAP stage the answer applies to.
-- At most 150 words.
+- The explanation is at most 60 words; the quotes do not count.
 - First line: CHECK: <the specific thing asked about> | <number of the excerpt that explicitly names it,
   or none>. If none, the next line is DECLINE.
 - Last line: SOURCES: <comma-separated numbers of the excerpts you used>"""
@@ -57,6 +57,25 @@ def words(text: str) -> set[str]:
     return {w.rstrip("s") for w in re.findall(r"[a-z0-9]{3,}", text.lower())} - STOP
 
 
+SCHEDULE_BONUS = 0.1
+WIDEN = 300  # characters of clean text added on each side, so a clause cut at a chunk edge arrives whole
+
+
+def widened(chunk: dict[str, Any]) -> str:
+    text, part = clean_text(chunk), flat(chunk["content"]["text"])
+    at = text.find(part[:80])
+    if at < 0:
+        return part
+    start, end = max(0, at - WIDEN), at + len(part) + WIDEN
+    start = text.rfind(" ", 0, start) + 1 if start else 0  # whole words only
+    end = text.find(" ", end) if text.find(" ", end) > 0 else len(text)
+    # never across a stage heading: the excerpt must stay inside one stage's section
+    before = [m.start() for m in HEADING.finditer(text, start, at)]
+    after = HEADING.search(text, at + len(part), end)
+    start, end = (before[-1] if before else start), (after.start() if after else end)
+    return MARKER.sub(" ", text[start:end]).strip()
+
+
 def rerank(question_en: str, chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Vector score plus the share of the question's content words found in the chunk.
     Long schedule lists bury a single item (e.g. brick kilns) deep in the vector ranking."""
@@ -64,7 +83,9 @@ def rerank(question_en: str, chunks: list[dict[str, Any]]) -> list[dict[str, Any
     if not asked:
         return chunks
     def score(c: dict[str, Any]) -> float:
-        return c.get("score", 0) + 0.3 * len(asked & words(c["content"]["text"])) / len(asked)
+        # Direction 104 is the schedule itself; stage orders only repeat parts of it
+        own = SCHEDULE_BONUS if c["metadata"]["source_file"] == DATA["order"]["file"] else 0
+        return c.get("score", 0) + own + 0.3 * len(asked & words(c["content"]["text"])) / len(asked)
     return sorted(chunks, key=score, reverse=True)
 
 
@@ -171,15 +192,15 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
         section = section_of(c)
         return f" — schedule section: Stage {section}" if section else ""
     excerpts = "\n\n".join(f"[{i}] {c['metadata']['order_no']} ({c['metadata']['date']}){label(c)}\n"
-                           f"{flat(c['content']['text'])}" for i, c in enumerate(chunks, 1))
+                           f"{widened(c)}" for i, c in enumerate(chunks, 1))
     note = (f"Stage in force today: Stage {current['stage']} since {current['since']} "
             f"(order {current['order_no']}); latest order {current.get('latest_order_no', current['order_no'])} "
             f"dated {current.get('latest_order_date', current['since'])}.")
     system = SYSTEM.format(language="Hindi (Devanagari script)" if lang == "hi" else "English")
     prompt = f"{note}\n\nExcerpts:\n{excerpts}\n\nQuestion: {question_en}"
-    reply = converse(system, prompt, 600)
+    reply = converse(system, prompt, 1000)
     if "DECLINE" not in reply.upper() and not quotes_verbatim(reply, excerpts):
-        reply = converse(system, prompt + RETRY, 600)  # one retry; a second miss is kept as it is
+        reply = converse(system, prompt + RETRY, 1000)  # one retry; a second miss is kept as it is
     check = re.match(r"\s*CHECK:[^\n]*\|\s*(\S[^\n]*)\n?", reply)
     if check:
         reply = reply[check.end():].strip()

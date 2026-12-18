@@ -232,3 +232,27 @@ def test_every_nova_call_is_greedy(fake):
     for call in fake.converse.call_args_list:
         assert call.kwargs["inferenceConfig"]["temperature"] == 0 and call.kwargs["inferenceConfig"]["topP"] == 1
         assert call.kwargs["additionalModelRequestFields"] == {"inferenceConfig": {"topK": 1}}
+
+
+def test_rerank_prefers_the_schedule_over_a_stage_order_repeating_it():
+    copy = chunk("Citizens are requested to adhere to the citizen charter.", 0.66)
+    copy["metadata"] = {**copy["metadata"], "source_file": "2026-11-06_stage-3-invoked.pdf"}
+    charter = chunk("CITIZEN CHARTER • Prefer public transport. • Use air filters.", 0.62)
+    assert app.rerank("What should citizens do in Stage II?", [copy, charter])[0] is charter
+
+
+def test_excerpt_is_widened_so_a_clause_cut_at_the_chunk_edge_arrives_whole(fake):
+    text = ("=== PAGE 22 ===\n• Painting, polishing and varnishing works etc.\n"
+            "• Cement, Plaster / other coatings, except for minor indoor repairs / maintenance.")
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(text.encode())}
+    out = app.widened(chunk("• Cement, Plaster / other coatings, except for"))
+    assert "Painting, polishing and varnishing" in out and "minor indoor repairs / maintenance" in out
+    assert "=== PAGE" not in out
+
+
+def test_widening_stops_at_stage_headings(fake):
+    text = ("Stage III – ‘Severe’ Air Quality\n8. Hybrid classes up to class V.\n"
+            "Stage IV – ‘Severe +’ Air Quality\n4. Hybrid classes from class VI to IX and XI.")
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(text.encode())}
+    assert "class VI" not in app.widened(chunk("8. Hybrid classes up to class V."))
+    assert "class V." not in app.widened(chunk("4. Hybrid classes from class VI to IX and XI."))
