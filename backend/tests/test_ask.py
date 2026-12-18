@@ -94,3 +94,46 @@ def test_language_detection():
     assert app.detect("Is construction allowed?", "auto") == "en"
     assert app.detect("kya aaj gaadi chala sakte hai", "auto") == "hi"
     assert app.detect("Is it allowed?", "hi") == "hi"
+
+
+@pytest.mark.parametrize("question", ["What GRAP stage is in force today and since when?",
+                                      "When was Stage III revoked in November 2026?",
+                                      "What is the latest CAQM order?", "aaj kaun sa grap stage lagu hai"])
+def test_current_stage_questions_answer_from_grap_state_without_llm(fake, question):
+    fake.converse.side_effect = AssertionError("the LLM must not answer this")
+    fake.retrieve.side_effect = AssertionError("no retrieval needed")
+    reply_en = question.isascii() and not question.startswith("aaj")
+    if not reply_en:  # Hinglish is translated first; the translation must not decide the facts
+        fake.converse.side_effect = None
+        fake.converse.return_value = {"output": {"message": {"content": [{"text": "Which GRAP stage is in force today?"}]}}}
+    data = ask(question)
+    assert data["mode"] == "rules"
+    assert [c["order_no"][-6:] for c in data["citations"]] == ["1675DT", "1690DT"]
+    text = data["answer"]
+    for term in ("02.11.2026", "17.11.2026", "Stage-I & II shall, however, remain invoked", "Revocation of actions"):
+        assert term in text
+
+
+def test_current_stage_hindi_answer_is_in_devanagari(fake):
+    reply(fake, "Which GRAP stage is in force today?")
+    data = ask("आज कौन सा GRAP चरण लागू है?")
+    assert data["mode"] == "rules" and data["lang"] == "hi"
+    assert "चरण II" in data["answer"] and "02.11.2026 से लागू" in data["answer"]
+    assert len(data["citations"]) == 2
+
+
+@pytest.mark.parametrize("question", ["Brick kilns — what stage restricts them?", "What AQI range is Stage II?",
+                                      "Do Stage I actions continue when Stage III is invoked?",
+                                      "Are Delhi schools online today?"])
+def test_other_questions_are_not_current_stage(question):
+    from ask.current import asks_current
+    assert not asks_current(question, question)
+
+
+def test_current_stage_answer_accepts_dynamodb_decimals():
+    from decimal import Decimal
+
+    from ask.current import answer
+    seed = json.loads((app.VEHICLE_DIR / "grap_state.json").read_text(encoding="utf-8"))
+    result = answer({**seed, "latest_order_page": Decimal(1)})
+    assert json.loads(json.dumps(result))["citations"][1]["page"] == 1

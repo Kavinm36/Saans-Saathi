@@ -3,7 +3,12 @@
   "since": "2026-11-02",
   "order_no": "No.120017/27/GRAP/2021/CAQM-1675DT",
   "order_file": "2026-11-02_stage-2-invoked.pdf",
+  "order_title": "Implementation of actions under Stage II",
   "latest_order_no": "No.120017/27/GRAP/2021/CAQM-1690DT",
   "latest_order_date": "2026-11-17",
-  "note": "since/order_no = order that invoked the current stage; latest_* = newest CAQM order (17.11.2026: Stage III revoked, Stage I & II continue)"
+  "latest_order_file": "2026-11-17_stage-3-revoked.pdf",
+  "latest_order_title": "Revocation of actions under Stage III (‘Severe’ category, AQI range 401-450) of GRAP and intensifying actions under Stage-I & II of Graded Response Action Plan",
+  "latest_order_clause": "Actions under Stage-I & II shall, however, remain invoked and be implemented as per the modified GRAP dated 29.09.2026",
+  "latest_order_page": 1,
+  "note": "since/order_no = order that invoked the current stage; latest_* = newest CAQM order. latest_order_title and latest_order_clause are copied verbatim from page 1 of that order."
 }

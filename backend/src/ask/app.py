@@ -8,6 +8,7 @@ from typing import Any
 
 import boto3
 
+from ask import current as in_force
 from ask.rules import route
 from common.ddb import table
 from common.http import DISCLAIMER, read_body, respond
@@ -135,7 +136,8 @@ def _ask(body: dict[str, Any]) -> dict[str, Any]:
     try:
         question_en = question if lang == "en" else converse(
             "Translate the user's question to English. Output only the translation.", question, 200)
-        ruled = route(question_en, current["stage"])
+        ruled = route(question_en, current["stage"]) or (
+            in_force.answer(current) if in_force.asks_current(question, question_en) else None)
         result = ({**ruled, "answer": ruled["hi" if lang == "hi" else "en"]} if ruled
                   else rag(question_en, lang, current))
     except Exception as error:
