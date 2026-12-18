@@ -11,6 +11,8 @@ import boto3
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
+# kept in raw/ (citable PDF) but not indexed: it repeats Direction 104 word for word and got cited instead of it
+NOT_INDEXED = {"2026-09-29_grap-schedule-annexure"}
 
 
 def upload(bucket: str) -> int:
@@ -18,9 +20,15 @@ def upload(bucket: str) -> int:
     count = 0
     for prefix, pattern in (("raw", "*.pdf"), ("clean", "*.txt"), ("clean", "*.metadata.json")):
         for path in sorted((DATA / prefix).glob(pattern)):
+            if prefix == "clean" and path.name.split(".")[0] in NOT_INDEXED:
+                continue
             s3.upload_file(str(path), bucket, f"{prefix}/{path.name}")
             print(f"uploaded {prefix}/{path.name}")
             count += 1
+    for stem in NOT_INDEXED:  # the next ingestion job drops them from the index
+        for key in (f"clean/{stem}.txt", f"clean/{stem}.txt.metadata.json"):
+            s3.delete_object(Bucket=bucket, Key=key)
+            print(f"removed {key}")
     return count
 
 
