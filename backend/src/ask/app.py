@@ -41,6 +41,9 @@ numbered excerpts from official CAQM orders.
   stage's action to a lower stage.
 - If a clause says "may consider", "may take" or "take a decision on", it is discretionary: say so, and never
   call it mandatory, compulsory, required or directed.
+- A question asking whether something is mandatory or compulsory is answered by any excerpt about that subject:
+  quote it and say whether it is mandatory or discretionary. Do not decline only because no excerpt uses the
+  word "mandatory".
 - First quote, word for word, in English, inside quotation marks ("..."), every clause in the excerpts
   that bears on the question (often two neighbouring numbered items), not just one. Copy each whole clause exactly, with its heading, list items, exemptions and conditions: no
   "...", no paraphrase, no translation, no change of spelling or punctuation.
@@ -174,6 +177,8 @@ def citation(chunk: dict[str, Any]) -> dict[str, Any]:
             "page": page_of(chunk), "url": pdf_url(meta["source_file"])}
 
 
+GENERIC = {"stage", "grap", "iii", "allowed", "mandatory", "compulsory", "under", "today", "delhi", "ncr",
+           "rule", "order", "permitted", "banned", "can", "what", "which", "when", "does", "doe"}
 NOT_FOUND = re.compile(r"\b(not|isn't|is not|are not|aren't) (specified|mentioned|stated|provided|given|available|"
                        r"specifically mentioned)\b[^.]{0,60}\b(excerpts?|documents?|orders?|schedule|text)\b"
                        r"|\b(excerpts?|documents?|orders?) (do|does) not (specify|mention|state|say|provide)", re.I)
@@ -206,6 +211,27 @@ def expired(chunk: dict[str, Any], today: str) -> bool:
     return end < today
 
 
+CHARTER_START = re.compile(r"CITIZEN\s+CHARTER")
+
+
+def charters(stage: int) -> list[dict[str, Any]]:
+    """The schedule's citizen charter of each stage from `stage` down to Stage I, read from the Direction text
+    itself: vector search often misses the Stage II charter for "what should people do" wording (q33)."""
+    order = DATA["order"]
+    meta = {"source_file": order["file"], "order_no": order["order_no"], "date": order["date"],
+            "subject": order["title"]}
+    text = clean_text({"metadata": meta})
+    found = []
+    for m in CHARTER_START.finditer(text):
+        headings = HEADING.findall(text[:m.start()])
+        section = ROMAN.get(headings[-1].replace("l", "I"), 0) if headings else 0
+        nxt = HEADING.search(text, m.end())
+        body = text[m.start():min(nxt.start() if nxt else len(text), m.start() + 2500)].strip()
+        if 0 < section <= stage:
+            found.append((section, {"score": 1.0, "content": {"text": body}, "metadata": dict(meta)}))
+    return [c for _, c in sorted(found, key=lambda s: -s[0])]
+
+
 def in_force_order(chunk: dict[str, Any], current: dict[str, Any]) -> bool:
     """Orders not in force today never answer a today/stage question: time-bound precautions (expired) and
     orders invoking a stage above the one in force (revoked). Schedules, revocations and the invocation
@@ -234,6 +260,14 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     if stage:  # golden rule 2 runs upward only: a higher stage's action never applies to a lower stage
         chunks = [c for c in chunks if ROMAN.get(section_of(c) or "", 0) <= stage and in_force_order(c, current)]
     chunks = rerank(question_en, chunks, stage)[:8]
+    if PUBLIC.search(question_en):  # q33: the charter of the stage in force (or asked) and of the lower stages
+        try:
+            charter = charters(stage or current["stage"])
+        except Exception as error:  # S3 unavailable: keep the vector results
+            log.warning("charters unavailable: %r", error)
+            charter = []
+        texts = {flat(c["content"]["text"]) for c in charter}
+        chunks = (charter + [c for c in chunks if flat(c["content"]["text"]) not in texts])[:8]
     if not chunks:
         return {"mode": "declined", "citations": []}
     def label(c: dict[str, Any]) -> str:
@@ -258,9 +292,16 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
             break
         if (reply[check.end():] if check else reply).strip().upper().startswith("DECLINE"):
             break
-        if NOT_FOUND.search(reply):  # the model says the excerpts do not answer it: no answer (golden rule 5)
-            break
         checked = postcheck.check(reply, sources, current["stage"], asked_stage(question_en), lang)
+        if NOT_FOUND.search(reply):
+            # golden rule 5: decline only when no verified in-force clause mentions the subject; otherwise keep
+            # the clause and drop the model's "not specified" sentences (q31: the WFH clause is discretionary)
+            subject = words(question_en) - GENERIC
+            if not (checked and any(subject & words(q) for q in checked["quotes"])):
+                checked = None
+                break
+            checked["answer"] = " ".join(s for s in re.split(r"(?<=[.।!?])\s+", checked["answer"])
+                                         if not NOT_FOUND.search(s))
         if checked:
             break
     if not checked:  # no verbatim quote = no citation = no answer

@@ -82,8 +82,12 @@ def quote_stages(answer: str) -> list[int]:
     return stages
 
 
+CORRECTION = re.compile(r"^(Correction:|सुधार:)[^\n]*\n+")  # the app's code-added premise correction (M-5)
+
+
 def stage_flags(question: str, answer: str, mode: str) -> list[str]:
     flags = []
+    answer = CORRECTION.sub("", answer)  # "Stage IV is not in force" corrects a premise, it is no stage claim
     if re.search(r"Stage [34] \(in force today\)|चरण [34] \(आज लागू\)", answer):
         flags.append("rules answer labels Stage 3/4 as in force today")
     for sentence in re.split(r"(?<=[.।!?])\s+", answer):

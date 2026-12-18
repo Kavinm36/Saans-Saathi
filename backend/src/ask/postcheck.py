@@ -29,11 +29,17 @@ MANDATORY_HI = re.compile(r"(आवश्यक|अनिवार्य|ज़�
 STAGE_IN_TEXT = re.compile(r"\b(?:stage|grap)[- ]?(iv|iii|ii|i|[1-4])\b|(?:चरण|स्टेज|ग्रैप|ग्रेप)\s*(IV|III|II|I|[1-4])",
                            re.I)
 TODAY_IN_TEXT = re.compile(r"\b(today|currently|now|at present)\b|आज|अभी|वर्तमान", re.I)
+ITEM_START = re.compile(r"(?:^|\s)(\d{1,2}\.\s)")  # "1. " opening a numbered schedule item (loose text)
 ITEM_NO = re.compile(r"^\(?(\d{1,2}|[ivx]{1,4}|[a-z])[.)]\s+", re.I)  # "1. ", "(iv) ", "a) "
 NUMBER = {"i": 1, "ii": 2, "iii": 3, "iv": 4}
 
 
 def loose(text: str) -> str:
+    return loose_case(text).casefold()
+
+
+def loose_case(text: str) -> str:
+    """loose() without case folding: the same characters, so offsets match and quotes keep their case."""
     t = unicodedata.normalize("NFKC", text)
     t = re.sub(r"[‘’`´]", "'", t)
     t = re.sub(r"[“”]", '"', t)
@@ -41,7 +47,7 @@ def loose(text: str) -> str:
     t = re.sub(r"[•●▪�]", " ", t)
     t = re.sub(r"\s*/\s*", "/", t)
     t = re.sub(r"\s*-\s*", "-", t)
-    return re.sub(r"\s+", " ", t).strip().casefold()
+    return re.sub(r"\s+", " ", t).strip()
 
 
 @dataclass
@@ -52,20 +58,42 @@ class Source:
     pages: list[tuple[int, int]]      # (start offset, page number), ascending
     headings: list[tuple[int, int]]   # (offset, stage number), ascending
     last: int = 0                     # offset of the last quote located
+    display: str = ""                 # text before case folding (same offsets), for quoting a clause head
 
     @classmethod
     def build(cls, file: str, raw: str) -> "Source":
         parts = PAGE_MARK.split(raw)
-        text, pages = "", []
+        display, pages = "", []
         if parts[0].strip():
             pages.append((0, 1))
-            text = loose(parts[0]) + " "
+            display = loose_case(parts[0]) + " "
         for i in range(1, len(parts), 2):
-            pages.append((len(text), int(parts[i])))
-            text += loose(parts[i + 1]) + " "
+            pages.append((len(display), int(parts[i])))
+            display += loose_case(parts[i + 1]) + " "
+        text = display.casefold()
+        if len(text) != len(display):  # a character that folds to two: no clause heads for this file
+            display = ""
         headings = [(m.start(), NUMBER[m.group(1).replace("l", "i")]) for m in LOOSE_HEADING.finditer(text)
                     if m.group(1).replace("l", "i") in NUMBER]
-        return cls(file, text, pages, headings)
+        return cls(file, text, pages, headings, display=display)
+
+    def head(self, at: int) -> tuple[str, int] | None:
+        """The lead-in of the numbered item a quote at `at` belongs to ("1. Construction & Demolition
+        activities: (i) Enforce strict restrictions on ... NCR:"), with its offset, when the quote starts
+        after it (bullets in between are left out: the lead-in and the quote are two quotations). A quote starting a sub-item "(ii)" gets only the item title up to its first colon."""
+        if not self.display or re.match(r"\d{1,2}\.\s", self.text[at:at + 4]):  # the quote opens an item itself
+            return None
+        floor = max([0, at - 2500] + [off for off, _ in self.headings if off <= at])
+        items = list(ITEM_START.finditer(self.text, floor, at))
+        if not items:
+            return None
+        start = items[-1].start(1)
+        first = self.text.find(":", start, at)
+        if first < 0:
+            return None
+        sub_item = re.match(r"\s*\((ii|iii|iv|v|vi|b|c|d)\)", self.text[at:at + 8])
+        end = first if sub_item else self.text.rfind(":", start, at)  # a bullet keeps the whole lead-in
+        return self.display[start:end + 1].strip(), start
 
     def locate(self, quote: str, after: int = 0) -> tuple[int, int | None] | None:
         """(page, stage section) of the quote, or None when it is not in this file word for word.
@@ -124,9 +152,10 @@ def framing(stage: int, current: int, lang: str) -> str:
 
 
 def discretionary_note(phrase: str, lang: str) -> str:
-    return (f"यह विवेकाधीन है: आदेश के अनुसार सरकार इस पर निर्णय ले सकती है (\"{phrase}\"); यह अनिवार्य नहीं है।"
+    # single quotes: the phrase is part of the clause quoted above, not a second quotation
+    return (f"यह विवेकाधीन है: आदेश के अनुसार सरकार इस पर निर्णय ले सकती है (‘{phrase}’); यह अनिवार्य नहीं है।"
             if lang == "hi"
-            else f"This is discretionary: the order says the government \"{phrase}\" it; it is not mandatory.")
+            else f"This is discretionary: the order says the government ‘{phrase}’ it; it is not mandatory.")
 
 
 def find(q: str, sources: dict[str, Source], after: dict[str, int] | None = None
@@ -171,13 +200,22 @@ def check(reply: str, sources: dict[str, Source], current: int, asked: int | Non
         if "..." in q or "…" in q:
             continue
         for part in verbatim_parts(q, sources):
+            src = sources[part[1]]
+            at = src.text.find(loose(part[0]))
+            lead = src.head(at) if at >= 0 else None
+            # q17/q22: a list item is quoted with the clause head it belongs to, unless that head is already quoted
+            if lead and not any(loose(lead[0]) in loose(k[0]) or loose(k[0]) in loose(lead[0]) for k in kept):
+                page = max((p for start, p in src.pages if start <= lead[1]), default=1)
+                kept.append((lead[0], part[1], page, part[3]))
             kept.append(part)  # (quote, file, page, section)
     if not kept:
         return None
     frame_all = bool(asked and asked > current)
     high = [k for k in kept if frame_all or (k[3] or 0) > current]
     low = [k for k in kept if k not in high]
-    parts = ['"' + k[0] + '"' for k in low]
+    labelled = len({k[3] for k in low}) > 1  # quotes from several stages: say which stage each is from
+    name = "चरण" if lang == "hi" else "Stage"
+    parts = [(f"{name} {ROMAN[k[3]]}: " if labelled and k[3] else "") + '"' + k[0] + '"' for k in low]
     if high:
         def stage_of(k):  # a lower-stage clause asked about at a higher stage is framed at the asked stage
             return max(k[3] or 0, asked or 0, current + 1)
@@ -193,4 +231,4 @@ def check(reply: str, sources: dict[str, Source], current: int, asked: int | Non
         explanation = discretionary_note(phrase, lang)
     answer = "\n\n".join(parts + ([explanation] if explanation else []))
     cites = list(dict.fromkeys((k[1], k[2]) for k in kept))
-    return {"answer": answer, "cites": cites}
+    return {"answer": answer, "cites": cites, "quotes": [k[0] for k in kept]}

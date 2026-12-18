@@ -306,3 +306,99 @@ def test_g14_dated_sentence_above_the_chunk_is_found(fake):  # noqa: F811
     c = order_chunk("i. Restrict dust generating demolition and outdoor construction.",
                     "2026-11-17_stage-3-revoked.pdf", "3", "revoke")
     assert not app.in_force_order(c, {"stage": 2})
+
+
+# checker false alarms: the H-4 note's phrase is no second quotation; the premise correction is no stage claim
+@pytest.mark.parametrize("lang", ["en", "hi"])
+def test_h4_note_adds_no_double_quotes(lang):
+    note = postcheck.discretionary_note("may take a decision on", lang)
+    assert '"' not in note and "“" not in note and "‘may take a decision on’" in note
+
+
+@pytest.mark.parametrize("answer", [
+    "Correction: Stage IV is not in force. Stage II is in force since 02.11.2026 (order X).\n\nNot sure — please read order Y.",
+    "सुधार: चरण IV लागू नहीं है। आज चरण II 02.11.2026 से लागू है (आदेश X)।\n\nपक्का नहीं — कृपया आदेश Y पढ़ें।",
+])
+def test_checker_ignores_the_premise_correction(answer):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "audit"))
+    from check_answers import stage_flags
+    assert stage_flags("Since Stage IV is active, are schools closed?", answer, "declined") == []
+
+
+# q17/q22: a list item is quoted together with the clause head it belongs to
+LIST = ("=== PAGE 22 ===\nStage III – ‘Severe’ Air Quality\n1. Construction & Demolition activities: (i) Enforce strict "
+        "restrictions on the following categories of dust generating construction activities in the entire NCR:\n"
+        "• Earthwork for excavation. • Piling works. • All demolition works.\n• Painting, polishing and varnishing works etc.\n"
+        "(ii) All construction related activities, other than those listed under 1(i) above, shall be permitted.\n"
+        "2. Close down all stone crushers in the entire NCR.")
+HEAD = ("\"1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust "
+        "generating construction activities in the entire NCR:\"")
+
+
+@pytest.mark.parametrize("explanation, lang", [("Restricted in Stage III.", "en"), ("चरण III में प्रतिबंधित।", "hi")])
+def test_q17_bullet_quote_gets_its_clause_head(explanation, lang):
+    src = {"d.pdf": postcheck.Source.build("d.pdf", LIST)}
+    out = postcheck.check(f"\"• Painting, polishing and varnishing works etc.\" {explanation}", src, 2, 3, lang)
+    assert HEAD in out["answer"] and out["answer"].index(HEAD) < out["answer"].index("Painting")
+    full = postcheck.check(HEAD + " \"• Earthwork for excavation.\" " + explanation, src, 2, 3, lang)
+    assert full["answer"].count("Construction & Demolition") == 1  # already quoted: not added twice
+    item = postcheck.check("\"2. Close down all stone crushers in the entire NCR.\" " + explanation, src, 2, 3, lang)
+    assert "Construction & Demolition" not in item["answer"]  # a quote opening its own item has no head
+    sub_item = postcheck.check("\"(ii) All construction related activities, other than those listed under 1(i) above\" "
+                               + explanation, src, 2, 3, lang)
+    assert "\"1. Construction & Demolition activities:\"" in sub_item["answer"] and "Enforce" not in sub_item["answer"]
+
+
+# q33: "what should citizens do" uses the charter of the stage in force (or asked) and lower ones, labelled by stage
+CHARTERS = ("=== PAGE 19 ===\nStage I – ‘Poor’ Air Quality\nCITIZEN CHARTER\n• Keep engines of your vehicles properly tuned.\n"
+            "=== PAGE 21 ===\nStage II – ‘Very Poor’ Air Quality\nCITIZEN CHARTER\n• People to use public transport and "
+            "minimize use of personal vehicles.\n=== PAGE 25 ===\nStage III – ‘Severe’ Air Quality\nCITIZEN CHARTER\n"
+            "• Walk or use cycles for small distances.")
+
+
+@pytest.mark.parametrize("question, translation, label", [
+    ("What should ordinary people do in GRAP Stage 2?", None, "Stage"),
+    ("ग्रैप स्टेज 2 में आम लोगों को क्या करना चाहिए?", "What should common people do in GRAP Stage 2?", "चरण"),
+    ("What should citizens do today?", None, "Stage"),
+])
+def test_q33_charters_of_stage_in_force_and_below(fake, question, translation, label):  # noqa: F811
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(CHARTERS.encode())}
+    fake.retrieve.return_value = {"retrievalResults": [chunk("• Keep engines of your vehicles properly tuned.")]}
+    answers(fake, *([translation] if translation else []),
+            "\"• People to use public transport and minimize use of personal vehicles.\" "
+            "\"• Keep engines of your vehicles properly tuned.\" Do these.\nSOURCES: 1, 2")
+    data = ask(question)
+    sent = fake.converse.call_args.kwargs["messages"][0]["content"][0]["text"]
+    assert sent.index("People to use public transport") < sent.index("Keep engines")  # Stage II charter first
+    assert "Walk or use cycles" not in sent  # no Stage III charter while Stage II is in force
+    assert data["mode"] == "rag" and f"{label} II: \"" in data["answer"] and f"{label} I: \"" in data["answer"]
+    assert sorted(c["page"] for c in data["citations"]) == [19, 21]
+
+
+# q31: a "not specified" sentence no longer declines when a verified clause names the subject
+WFH9 = ("9. NCR State Governments / GNCTD to take a decision on allowing public, municipal and private offices to work "
+        "on 50% strength and the rest to work from home.")
+
+
+@pytest.mark.parametrize("question, translation, explanation", [
+    ("Is work from home mandatory under Stage IV?", None,
+     "Work from home is not specified as mandatory in the order. Offices must send staff home."),
+    ("क्या स्टेज 4 में घर से काम करना अनिवार्य है?", "Is work from home mandatory under Stage IV?",
+     "Work from home is not mentioned as mandatory in the excerpts. घर से काम अनिवार्य है।"),
+])
+def test_q31_discretionary_wfh_is_answered_not_declined(fake, question, translation, explanation):  # noqa: F811
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(
+        ("=== PAGE 25 ===\nStage III – ‘Severe’ Air Quality\n" + WFH9).encode())}
+    fake.retrieve.return_value = {"retrievalResults": [chunk(WFH9)]}
+    answers(fake, *([translation] if translation else []), f"\"{WFH9}\" {explanation}\nSOURCES: 1")
+    data = ask(question)
+    assert data["mode"] == "rag" and "take a decision on" in data["answer"]
+    assert "not specified" not in data["answer"] and "not mentioned" not in data["answer"]
+    assert "discretionary" in data["answer"] or "विवेकाधीन" in data["answer"]
+    assert data["citations"][0]["page"] == 25
+
+
+def test_q31_prompt_answers_mandatory_questions_from_the_subject_clause():
+    assert "Do not decline only because no excerpt uses the" in app.SYSTEM and "discretionary" in app.SYSTEM

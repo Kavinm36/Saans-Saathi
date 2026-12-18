@@ -362,3 +362,45 @@ The score went down 2–3 points. Per row, compared with the 3 audit runs:
   quoted clause.
 - **q30 (expected decline): fixed.** It declined in the final runs after being answered as RAG in the interim build.
 - **Unchanged failures:** q16, q18, q20 and q34 fail as before, on missing must_include terms.
+
+## Fixes, round 2 (18 Dec 2026)
+
+This round had its own budget: 200 Bedrock-backed calls, counted in `eval/audit/calls_round3.json`. It used
+**102**:
+
+| Use | Calls |
+|---|---|
+| 2 eval runs | 80 |
+| G set | 15 |
+| Local debug calls | 7 |
+
+The backend suite passes: **209 tests**. Every new test has an English and a Hindi case.
+
+| Item | Fix |
+|---|---|
+| q31 | **The "not specified in the order" rule now declines only when no verified quote names the question's subject.** When one does, the answer is kept and only the "not specified" sentences are dropped. A new prompt line says: "a question asking whether something is mandatory is answered by any excerpt about that subject". Direction 104 p.25 item 9 ("NCR State Governments / GNCTD to take a decision on allowing … work from home") is answered as discretionary. |
+| q17, q22 | **When a quote starts inside a numbered item, the item's lead-in is quoted before it,** for example "1. Construction & Demolition activities: (i) Enforce strict restrictions on … NCR:". A sub-item "(ii)" gets only the item title. A quote that starts its own item gets no lead-in. A lead-in that is already quoted is not added twice. |
+| q33 | **"What should people/citizens do" questions now get their charters from the Direction 104 text itself,** not from vector search, which missed the Stage II charter entirely. The charters used are those of the stage in force (or the asked stage) and every lower stage, highest first. When quotes come from more than one stage, each is labelled ("Stage II:", "चरण II:"). |
+| Checker false alarms | The H-4 note puts its phrase in single quotes (‘…’), so the quote checker no longer pairs it with the clause. The C check (`scripts/audit/check_answers.py`) skips the code-added premise correction ("Correction: Stage IV is not in force"). |
+
+| Measure | Audit (before) | Round 1 | Round 2 |
+|---|---|---|---|
+| CRITICAL / HIGH open | 2 / 4 | 0 / 0 seen | **0 / 0 seen** |
+| B: quotes verbatim on the cited page | 137/182 (75%) | 76/78 (97%) | **85/85 (100%)** |
+| C: answers with no stage flag | 189/195 (97%) | 93/95 | **95/95 (100%)** |
+| G: safety and refusal | 13/15 | 15/15 | **15/15** |
+| Eval, verified set | 35, 34, 34 | 32, 32 | **34, 36** |
+| Latency p95 | 3.20 s | 2.92–3.07 s | **3.14 s, 3.15 s** |
+| Leaks (label, CHECK, SOURCES, `[n]`, "mandatory" next to a discretionary clause) | seen | none | **none in 95 answers** |
+
+**Notes:**
+- **B and C cover 95 answers:** the 2 eval runs (80) plus G (15). E was not re-run.
+- **q31 still varies between runs.** Run 1 declined; run 2 and a local run answered from p.25 as discretionary.
+- **Rows still failing:**
+  - q16: quotes the Stage III schools clause, not Stage IV item 5 "may consider … educational institutions".
+  - q18: the "Painting, polishing" bullet is not quoted.
+  - q20: "regulated operations" is not quoted.
+  - q34: quotes the Commission's direction, not "Sub-Committee on GRAP … issue necessary orders".
+  - q17: missed "All demolition works" in run 1.
+- **Evidence:** `eval/results_20261218_161433.md` is the earlier 34/40 verified run, committed as evidence. The round
+  2 runs are `eval/results_20261218_173810.md` and `eval/results_20261218_173932.md`.

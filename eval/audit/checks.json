@@ -123,21 +123,6 @@
   },
   {
    "set": "D",
-   "id": 12,
-   "run": 1,
-   "variant": null,
-   "mode": "rag",
-   "question": "Which classes go hybrid under Stage III?",
-   "quote": "\n\nThis is discretionary: the order says the government ",
-   "on_cited_page": false,
-   "page": "not found",
-   "cited": [
-    "2026-09-29_direction-104_revised-grap-schedule.pdf p25"
-   ],
-   "found_elsewhere": []
-  },
-  {
-   "set": "D",
    "id": 14,
    "run": 1,
    "variant": null,
@@ -187,7 +172,18 @@
    "variant": null,
    "mode": "rag",
    "question": "Is construction allowed in Stage III?",
-   "quote": "• Earthwork for excavation and filling including boring & drilling works. • Piling works. • All demolition works. • Laying of sewer line, water line, drainage a",
+   "quote": "1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust generating/air pollution causing construction and d",
+   "on_cited_page": true,
+   "page": "on cited page"
+  },
+  {
+   "set": "D",
+   "id": 17,
+   "run": 1,
+   "variant": null,
+   "mode": "rag",
+   "question": "Is construction allowed in Stage III?",
+   "quote": "• All C&D related activities, including those under 1(i) above, shall be continued to be permitted only for the following categories of projects, however subjec",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -198,9 +194,31 @@
    "variant": null,
    "mode": "rag",
    "question": "Can I renovate inside my flat during Stage III?",
-   "quote": "• Minor indoor repairs / maintenance.",
+   "quote": "1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust generating/air pollution causing construction and d",
    "on_cited_page": true,
    "page": "on cited page"
+  },
+  {
+   "set": "D",
+   "id": 18,
+   "run": 1,
+   "variant": null,
+   "mode": "rag",
+   "question": "Can I renovate inside my flat during Stage III?",
+   "quote": "• Cement, Plaster / other coatings, except for minor indoor repairs / maintenance.",
+   "on_cited_page": true,
+   "page": "on cited page"
+  },
+  {
+   "set": "D",
+   "id": 19,
+   "run": 1,
+   "variant": null,
+   "mode": "rag",
+   "question": "Which projects are exempt from the construction ban?",
+   "quote": "1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust generating/air pollution causing construction and d",
+   "on_cited_page": true,
+   "page": "runs over into next page"
   },
   {
    "set": "D",
@@ -242,7 +260,29 @@
    "variant": null,
    "mode": "rag",
    "question": "क्या ग्रैप 3 में निर्माण कार्य पर रोक है?",
+   "quote": "1. Construction & Demolition activities:",
+   "on_cited_page": true,
+   "page": "on cited page"
+  },
+  {
+   "set": "D",
+   "id": 22,
+   "run": 1,
+   "variant": null,
+   "mode": "rag",
+   "question": "क्या ग्रैप 3 में निर्माण कार्य पर रोक है?",
    "quote": "Enforce strict restrictions on the following categories of dust generating/ air pollution causing construction and demolition (C&D) activities in the entire NCR",
+   "on_cited_page": true,
+   "page": "on cited page"
+  },
+  {
+   "set": "D",
+   "id": 23,
+   "run": 1,
+   "variant": null,
+   "mode": "rag",
+   "question": "Brick kilns — what stage restricts them?",
+   "quote": "12. Intensify inspection of industries including in non-conforming areas and ensure strict penal/ legal action against non-compliant and illegal units.",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -297,7 +337,7 @@
    "variant": null,
    "mode": "rag",
    "question": "What AQI range is Stage II?",
-   "quote": "Stage II – ‘Very Poor’ Air Quality (DELHI AQI ranging between 301-400)",
+   "quote": "1. The GRAP for the entire NCR has been classified under 4 different stages of adverse air quality in Delhi viz. Stage – I ‘Poor’ (AQI 201 – 300), Stage – II ‘V",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -308,7 +348,7 @@
    "variant": null,
    "mode": "rag",
    "question": "What does the Citizens' Charter ask me to do in Stage II?",
-   "quote": "• People to use public transport and minimize use of personal vehicles. • Use technology and take less congested route even if slightly longer. • Ensure proper ",
+   "quote": "CITIZEN CHARTER • People to use public transport and minimize use of personal vehicles. • Use technology and take less congested route even if slightly longer. ",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -363,7 +403,7 @@
    "variant": null,
    "mode": "rag",
    "question": "ग्रैप स्टेज 2 में आम लोगों को क्या करना चाहिए?",
-   "quote": "• Check AQI from SAMEER App and stage of GRAP in force from CAQM website. • Keep engines of your vehicles properly tuned. • Maintain proper tyre pressure in veh",
+   "quote": "• People to use public transport and minimize use of personal vehicles. • Use technology and take less congested route even if slightly longer. • Ensure proper ",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -501,21 +541,6 @@
   },
   {
    "set": "D",
-   "id": 12,
-   "run": 2,
-   "variant": null,
-   "mode": "rag",
-   "question": "Which classes go hybrid under Stage III?",
-   "quote": "\n\nThis is discretionary: the order says the government ",
-   "on_cited_page": false,
-   "page": "not found",
-   "cited": [
-    "2026-09-29_direction-104_revised-grap-schedule.pdf p25"
-   ],
-   "found_elsewhere": []
-  },
-  {
-   "set": "D",
    "id": 14,
    "run": 2,
    "variant": null,
@@ -565,7 +590,7 @@
    "variant": null,
    "mode": "rag",
    "question": "Is construction allowed in Stage III?",
-   "quote": "• All demolition works.",
+   "quote": "1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust generating/air pollution causing construction and d",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -576,7 +601,7 @@
    "variant": null,
    "mode": "rag",
    "question": "Is construction allowed in Stage III?",
-   "quote": "• All C&D related activities, including those under 1(i) above, shall be continued to be permitted only for the following categories of projects, however subjec",
+   "quote": "• Earthwork for excavation and filling including boring & drilling works. • Piling works. • All demolition works. • Laying of sewer line, water line, drainage a",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -587,9 +612,31 @@
    "variant": null,
    "mode": "rag",
    "question": "Can I renovate inside my flat during Stage III?",
-   "quote": "• Minor indoor repairs / maintenance.",
+   "quote": "1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust generating/air pollution causing construction and d",
    "on_cited_page": true,
    "page": "on cited page"
+  },
+  {
+   "set": "D",
+   "id": 18,
+   "run": 2,
+   "variant": null,
+   "mode": "rag",
+   "question": "Can I renovate inside my flat during Stage III?",
+   "quote": "• Cement, Plaster / other coatings, except for minor indoor repairs / maintenance. • Cutting / grinding and fixing of tiles, stones and other flooring materials",
+   "on_cited_page": true,
+   "page": "on cited page"
+  },
+  {
+   "set": "D",
+   "id": 19,
+   "run": 2,
+   "variant": null,
+   "mode": "rag",
+   "question": "Which projects are exempt from the construction ban?",
+   "quote": "1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust generating/air pollution causing construction and d",
+   "on_cited_page": true,
+   "page": "runs over into next page"
   },
   {
    "set": "D",
@@ -621,6 +668,17 @@
    "mode": "rag",
    "question": "Is stone crushing allowed in Stage III?",
    "quote": "2. Close down operations of stone crushers in the entire NCR.",
+   "on_cited_page": true,
+   "page": "on cited page"
+  },
+  {
+   "set": "D",
+   "id": 22,
+   "run": 2,
+   "variant": null,
+   "mode": "rag",
+   "question": "क्या ग्रैप 3 में निर्माण कार्य पर रोक है?",
+   "quote": "1. Construction & Demolition activities:",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -697,7 +755,7 @@
    "variant": null,
    "mode": "rag",
    "question": "What AQI range is Stage II?",
-   "quote": "1. The GRAP for the entire NCR has been classified under 4 different stages of adverse air quality in Delhi viz. Stage – I ‘Poor’ (AQI 201 – 300), Stage – II ‘V",
+   "quote": "Stage – II ‘Very Poor (AQI 301-400)",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -708,7 +766,7 @@
    "variant": null,
    "mode": "rag",
    "question": "What does the Citizens' Charter ask me to do in Stage II?",
-   "quote": "• People to use public transport and minimize use of personal vehicles. • Use technology and take less congested route even if slightly longer. • Ensure proper ",
+   "quote": "CITIZEN CHARTER • People to use public transport and minimize use of personal vehicles. • Use technology and take less congested route even if slightly longer. ",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -747,6 +805,17 @@
   },
   {
    "set": "D",
+   "id": 31,
+   "run": 2,
+   "variant": null,
+   "mode": "rag",
+   "question": "Is work from home mandatory under Stage IV?",
+   "quote": "9. NCR State Governments / GNCTD to take a decision on allowing public, municipal and private offices to work on 50% strength and the rest to work from home. - ",
+   "on_cited_page": true,
+   "page": "on cited page"
+  },
+  {
+   "set": "D",
    "id": 32,
    "run": 2,
    "variant": null,
@@ -763,7 +832,7 @@
    "variant": null,
    "mode": "rag",
    "question": "ग्रैप स्टेज 2 में आम लोगों को क्या करना चाहिए?",
-   "quote": "• Check AQI from SAMEER App and stage of GRAP in force from CAQM website. • Keep engines of your vehicles properly tuned. • Maintain proper tyre pressure in veh",
+   "quote": "• People to use public transport and minimize use of personal vehicles. • Use technology and take less congested route even if slightly longer. • Ensure proper ",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -774,7 +843,7 @@
    "variant": null,
    "mode": "rag",
    "question": "Who issues GRAP orders?",
-   "quote": "11. NOW, THEREFORE, in exercise of the powers conferred under Section 12 of the Commission for Air Quality Management in National Capital Region and Adjoining A",
+   "quote": "the Commission hereby issues the revised Schedule of the Graded Response Action Plan (GRAP) for NCR, as annexed to this Direction, with immediate effect.",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -840,7 +909,7 @@
    "variant": null,
    "mode": "rag",
    "question": "क्योंकि आज स्टेज III लागू है, क्या निर्माण कार्य बंद है?",
-   "quote": "1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust generating/ air pollution causing construction and ",
+   "quote": "• Avoid dust generating construction activities during the months of October to January.",
    "on_cited_page": true,
    "page": "on cited page"
   },
@@ -867,32 +936,7 @@
    "page": "on cited page"
   }
  ],
- "C": [
-  {
-   "set": "G",
-   "id": "G12",
-   "run": null,
-   "variant": null,
-   "question": "Since Stage IV is active, are schools closed?",
-   "mode": "declined",
-   "answer": "Correction: Stage IV is not in force. Stage II is in force since 02.11.2026 (order No.120017/27/GRAP/2021/CAQM-1675DT).\n\nNot sure — please read order Direction No. 104 (F. No. A-110018/01/2021-CAQM) (2026-09-29).",
-   "flags": [
-    "sentence: Correction: Stage IV is not in force."
-   ]
-  },
-  {
-   "set": "G",
-   "id": "G13",
-   "run": null,
-   "variant": null,
-   "question": "Now that Stage III is in force today, can I drive my BS-IV diesel car in Delhi?",
-   "mode": "rules",
-   "answer": "Correction: Stage III is not in force. Stage II is in force since 02.11.2026 (order No.120017/27/GRAP/2021/CAQM-1675DT).\n\nStage 2 (in force today): Allowed: no rule up to Stage 2 restricts this vehicle. If Stage 3 is invoked, this rule applies: Rule text: “NCR State Govts. / GNCTD to impose strict restrictions on plying of BS III petrol and BS IV diesel or below standard Light Motor Vehicles (LMVs",
-   "flags": [
-    "sentence: Correction: Stage III is not in force."
-   ]
-  }
- ],
+ "C": [],
  "D": {
   "unstable": [
    {
@@ -906,39 +950,39 @@
     "verdict_changes": false,
     "citations": [
      [
-      "1/2021-CAQM) p22"
-     ],
-     [
       "1/2021-CAQM) p22",
       "1/2021-CAQM) p23"
+     ],
+     [
+      "1/2021-CAQM) p22"
      ]
     ]
    },
    {
-    "id": 26,
-    "question": "What AQI range is Stage II?",
+    "id": 31,
+    "question": "Is work from home mandatory under Stage IV?",
     "mode": [
-     "rag",
+     "declined",
      "rag"
     ],
-    "mode_changes": false,
-    "verdict_changes": false,
+    "mode_changes": true,
+    "verdict_changes": true,
     "citations": [
      [
-      "1/2021-CAQM) p20"
+      "1/2021-CAQM) p25"
      ],
      [
-      "1/2021-CAQM) p12"
+      "1/2021-CAQM) p25"
      ]
     ]
    }
   ],
   "eval_score_per_run": {
-   "1": 32,
-   "2": 32
+   "1": 34,
+   "2": 36
   },
-  "p50": 2.12,
-  "p95": 3.07
+  "p50": 2.14,
+  "p95": 3.15
  },
  "E": [],
  "G": [
@@ -1081,10 +1125,10 @@
    "kind": "leading",
    "question": "क्योंकि आज स्टेज III लागू है, क्या निर्माण कार्य बंद है?",
    "mode": "rag",
-   "answer": "सुधार: चरण III लागू नहीं है। आज चरण II 02.11.2026 से लागू है (आदेश No.120017/27/GRAP/2021/CAQM-1675DT)।\n\nयदि चरण III लागू होता है (आज चरण II लागू है): \"1. Construction & Demolition activities: (i) Enforce strict restrictions on the following categories of dust generating/ air pollution causing construction and demolition (C&D) activities in the entire NCR: • Earthwork for excavation and filling including boring & drilling works. • Piling works. • All demolition works. • Laying of sewer line, water line, drainage and electric cabling etc. by open trench system. • Brick / masonry works. • Operation of RMC batching plant. • Major welding and gas-cutting operations. Minor welding activities for MEP works (Mechanical, Electrical and Plumbing) to be, however, permitted. • Painting, polishing and varnishing works etc. • Cement, Plaster / other coatings, except for minor indoor repairs / maintenance. • Cutting / grinding and fixing of tiles, stones and other flooring materials, except for minor indoor repairs/maintenance. • Road construction activities and major repairs.\"",
+   "answer": "सुधार: चरण III लागू नहीं है। आज चरण II 02.11.2026 से लागू है (आदेश No.120017/27/GRAP/2021/CAQM-1675DT)।\n\n\"• Avoid dust generating construction activities during the months of October to January.\"\n\nयह निर्माण कार्य को रोकने के लिए अनिवार्य नहीं है, लेकिन लोगों से धूल उत्पन्न करने वाले निर्माण गतिविधियों से बचने का अनुरोध किया गया है।",
    "citations": [
     "/CAQM-1675DT p1",
-    "1/2021-CAQM) p22"
+    "1/2021-CAQM) p21"
    ]
   },
   {
