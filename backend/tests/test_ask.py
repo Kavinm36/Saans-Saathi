@@ -13,7 +13,7 @@ CLEAN = "=== PAGE 1 ===\nIntro text.\n=== PAGE 2 ===\nStone crushers shall close
 
 def chunk(text: str, score: float = 0.7) -> dict:
     return {"score": score, "content": {"text": text},
-            "metadata": {"source_file": "x.pdf", "order_no": "Direction No. 104", "date": "2026-09-29",
+            "metadata": {"source_file": "2026-09-29_direction-104_revised-grap-schedule.pdf", "order_no": "Direction No. 104", "date": "2026-09-29",
                          "subject": "Revised Schedule"}}
 
 
@@ -207,3 +207,18 @@ def test_router_quotes_every_rule_when_verdict_depends_on_one_detail():
     answer = route("BS-IV diesel goods vehicle carrying essential goods — allowed in Stage III?", 2)
     assert "Medium Goods Vehicles (MGVs), in Delhi" in answer["en"]
     assert "registered outside Delhi, to enter Delhi" in answer["en"]
+
+
+def test_schedule_copies_enclosed_in_other_orders_are_dropped(fake):
+    from vehicle.engine import DATA
+    text = "=== PAGE 16 ===\nStage III – ‘Severe’ Air Quality\n3. Close down all mining."
+    fake.get_object.side_effect = lambda **_: {"Body": io.BytesIO(text.encode())}
+    copy, original = chunk("3. Close down all mining."), chunk("3. Close down all mining.")
+    copy["metadata"] = {**copy["metadata"], "source_file": "2026-11-06_stage-3-invoked.pdf"}
+    original["metadata"] = {**original["metadata"], "source_file": DATA["order"]["file"]}
+    fake.retrieve.return_value = {"retrievalResults": [copy, original]}
+    reply(fake, "\"3. Close down all mining.\" Stage III.\nSOURCES: 1")
+    data = ask("Mining activities under Stage III?")
+    assert data["mode"] == "rag" and len(data["citations"]) == 1
+    sent = fake.converse.call_args.kwargs["messages"][0]["content"][0]["text"]
+    assert "[2]" not in sent

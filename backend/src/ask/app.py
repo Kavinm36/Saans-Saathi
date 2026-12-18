@@ -37,8 +37,8 @@ numbered excerpts from official CAQM orders.
 - Excerpts marked "schedule section: Stage X" list Stage X actions. Actions of lower stages stay in force
   at higher stages; never apply a higher stage's action to a lower stage.
 - First quote the key clause(s) from the excerpts word for word, in English, inside quotation marks
-  ("..."). Copy each whole clause exactly: no "...", no paraphrase, no translation, no change of spelling
-  or punctuation.
+  ("..."). Copy each whole clause exactly, with its heading, list items, exemptions and conditions: no
+  "...", no paraphrase, no translation, no change of spelling or punctuation.
 - Then explain in 1-2 short sentences in {language}, saying which GRAP stage the answer applies to.
 - At most 150 words.
 - First line: CHECK: <the specific thing asked about> | <number of the excerpt that explicitly names it,
@@ -152,6 +152,8 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     if TODAY.search(question_en) and current.get("order_file"):
         # golden rule 1: the stage in force comes from the latest order, so search that order too
         chunks = retrieve(question_en, 3, current["order_file"]) + chunks
+    # stage orders enclose a copy of the schedule; the Direction itself is the source to quote and cite
+    chunks = [c for c in chunks if c["metadata"]["source_file"] == DATA["order"]["file"] or not section_of(c)]
     floor = float(os.environ.get("MIN_SCORE", "0.4"))
     # the annexure repeats Direction 104 word for word: keep one copy of each chunk text
     seen: set[str] = set()
