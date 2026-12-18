@@ -212,7 +212,15 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     if reply.strip().upper().startswith("DECLINE") or not picked:  # no citation = no answer
         return {"mode": "declined", "citations": [citation(chunks[0])]}
     unique = {(c["order_no"], c["page"]): c for c in map(citation, picked)}
-    return {"mode": "rag", "answer": reply[:used.start()].strip(), "citations": list(unique.values())}
+    answer = reply[:used.start()].strip()
+    asked = asked_stage(question_en)
+    if asked and asked > current["stage"]:  # golden rule 1: a higher stage is only a "what if"
+        name = ["", "I", "II", "III", "IV"][asked]
+        answer = (f"यदि चरण {name} लागू होता है (आज चरण {['', 'I', 'II', 'III', 'IV'][current['stage']]} लागू है): "
+                  if lang == "hi" else
+                  f"If Stage {name} is invoked (Stage {['', 'I', 'II', 'III', 'IV'][current['stage']]} is in force "
+                  f"today): ") + answer
+    return {"mode": "rag", "answer": answer, "citations": list(unique.values())}
 
 
 def declined_text(citations: list[dict[str, Any]], lang: str) -> str:

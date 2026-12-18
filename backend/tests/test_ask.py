@@ -43,7 +43,7 @@ def reply(client: MagicMock, text: str) -> None:
 def test_rag_answer_cites_page_from_clean_text(fake):
     reply(fake, "Stage III: stone crushers close down.\nSOURCES: 1")
     data = ask("Is stone crushing allowed in Stage III?")
-    assert data["mode"] == "rag" and data["answer"] == "Stage III: stone crushers close down."
+    assert data["mode"] == "rag" and data["answer"].endswith(": Stage III: stone crushers close down.")
     assert data["citations"] == [{"order_no": "Direction No. 104", "date": "2026-09-29",
                                   "title": "Revised Schedule", "page": 2, "url": "https://signed.example/x.pdf"}]
 
@@ -155,7 +155,7 @@ def test_section_of_finds_the_stage_heading_before_the_chunk(fake):
 def test_check_line_is_stripped_and_none_declines(fake):
     reply(fake, "CHECK: stone crushers | 1\n\"Close down operations of stone crushers\" Stage III.\nSOURCES: 1")
     data = ask("Is stone crushing allowed in Stage III?")
-    assert data["mode"] == "rag" and data["answer"].startswith("\"Close down")
+    assert data["mode"] == "rag" and data["answer"].startswith("If Stage III is invoked") and "\"Close down" in data["answer"]
     reply(fake, "CHECK: CNG autos | none\nCNG autos are allowed.\nSOURCES: 1")
     assert ask("CNG auto in Delhi — allowed in Stage IV?")["mode"] == "declined"
 
@@ -193,7 +193,7 @@ def test_reply_without_a_verbatim_quote_is_retried_once(fake):
                   "\"Stone crushers shall close down operations\" Stage III.\nSOURCES: 1"])
     fake.converse.side_effect = lambda **_: {"output": {"message": {"content": [{"text": next(texts)}]}}}
     data = ask("Is stone crushing allowed in Stage III?")
-    assert data["answer"].startswith("\"Stone crushers shall close") and fake.converse.call_count == 2
+    assert "\"Stone crushers shall close" in data["answer"] and fake.converse.call_count == 2
 
 
 def test_quotes_verbatim_rejects_elision_and_paraphrase():
