@@ -1,0 +1,367 @@
+{
+ "total": 60480,
+ "agree": 60462,
+ "disagreements": [
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV",
+    "interstate_bus": true
+   },
+   "stage": 3,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV",
+    "interstate_bus": true
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV",
+    "interstate_bus": false
+   },
+   "stage": 3,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV",
+    "interstate_bus": false
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV"
+   },
+   "stage": 3,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV"
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "registered_in": "outside",
+    "interstate_bus": true
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item6",
+    "S3 p25 item7",
+    "S4 p27 item1"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S4-VEH-01A",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "registered_in": "outside",
+    "interstate_bus": false
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item6",
+    "S3 p25 item7",
+    "S4 p27 item1"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S4-VEH-01A",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-III",
+    "district": "Delhi",
+    "essential_goods": false,
+    "registered_in": "outside"
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item6",
+    "S3 p25 item7",
+    "S4 p27 item1"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S4-VEH-01A",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV",
+    "interstate_bus": true
+   },
+   "stage": 3,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV",
+    "interstate_bus": true
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV",
+    "interstate_bus": false
+   },
+   "stage": 3,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV",
+    "interstate_bus": false
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV"
+   },
+   "stage": 3,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "goods_class": "MGV"
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item5",
+    "S3 p24 item6"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S3-VEH-03",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "registered_in": "outside",
+    "interstate_bus": true
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item6",
+    "S3 p25 item7",
+    "S4 p27 item1"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S4-VEH-01A",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "registered_in": "outside",
+    "interstate_bus": false
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item6",
+    "S3 p25 item7",
+    "S4 p27 item1"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S4-VEH-01A",
+   "missing_fields": []
+  },
+  {
+   "body": {
+    "vehicle_type": "goods",
+    "fuel": "diesel",
+    "bs_norm": "BS-IV",
+    "district": "Delhi",
+    "essential_goods": false,
+    "registered_in": "outside"
+   },
+   "stage": 4,
+   "reference": "not_allowed",
+   "reference_clauses": [
+    "S3 p24 item6",
+    "S3 p25 item7",
+    "S4 p27 item1"
+   ],
+   "app": "check_exemptions",
+   "app_rule_id": "S4-VEH-01A",
+   "missing_fields": []
+  }
+ ],
+ "live_sample": []
+}

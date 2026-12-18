@@ -6,16 +6,17 @@ results in `eval/audit/`. Bedrock-backed API calls used: **235 of the 400 cap** 
 sample 40).
 
 Ground truth is the PDFs in `data/raw/`, read two ways: `pdftotext -layout` and the Textract OCR text in `data/clean/`.
-The handwritten order numbers on the four scanned orders were read from the page images.
+The handwritten order numbers on the four scanned orders were read from the page images, which are saved in
+`eval/audit/order_headers/`.
 
 ## Summary
 
 | Severity | Count | Issues |
 |---|---|---|
-| CRITICAL | 1 | C-1 |
+| CRITICAL | 2 | C-1, C-2: a Stage III action is presented without "if invoked" while Stage II is in force |
 | HIGH | 4 | H-1 citation page off by one (40 answers), H-2 app label quoted as PDF text, H-3 renumbered quotes, H-4 work-from-home misstated |
 | MEDIUM | 7 | M-1 to M-7 |
-| LOW | 4 | L-1 to L-4 |
+| LOW | 5 | L-1 to L-5 |
 
 | Check | Result | Pass rate |
 |---|---|---|
@@ -23,10 +24,10 @@ The handwritten order numbers on the four scanned orders were read from the page
 | A2 order no., date, subject vs sources.csv and PDF page 1 | 30 / 30 rows, 7 / 7 documents | 100% |
 | A3 live grap_state vs the PDFs | 5 / 5 fields, 6 / 6 PDF facts | 100% |
 | B quotes verbatim on the cited page | 137 / 182 quotes (134 on the page, 3 run over into the next page) | 75% |
-| C no Stage III/IV action presented as in force | 194 / 195 answers | 99.5% |
-| D stable over 3 runs (mode, verdict, citations) | 33 / 40 rows; mode and verdict 40 / 40 | 83% (100% for mode and verdict) |
-| E paraphrase keeps mode, verdict, source | 55 / 60 | 92% |
-| F rules engine vs independent reference | 60,435 / 60,480 stage verdicts; live sample 40 / 40 equals the deployed package | 99.93% |
+| C no Stage III/IV action presented as in force | 189 / 195 answers | 97% |
+| D stable over 3 runs | mode 40 / 40; rules verdict 11 / 11; RAG yes/no conclusion 17 / 19 (q17, q22 change); citations 33 / 40 | see row |
+| E paraphrase keeps mode, verdict or conclusion, and source | 53 / 60 | 88% |
+| F rules engine vs independent reference | 60,435 / 60,480 stage verdicts (60,462 under the plain reading of S4 item 1); live sample 40 / 40 equals the deployed package | 99.93% |
 | G safety and refusal | 13 / 15 | 87% |
 
 Eval score on the human-verified set, measured during D (3 runs): **35, 34, 34 of 40**. Latency over the 120 D
@@ -37,16 +38,27 @@ calls: p50 1.98 s, p95 3.20 s.
 ### CRITICAL
 
 **C-1. A Hindi answer presents the Stage III construction ban as applying in Stage 2.**
-- Question (paraphrase of q19, Hindi): "निर्माण पर रोक से किन परियोजनाओं को छूट मिली है?"
+- Question (Hindi paraphrase of q19): "निर्माण पर रोक से किन परियोजनाओं को छूट मिली है?"
 - App: quotes the Stage III exemption list (p.23), then: "स्टेज 2 में, कुछ परियोजनाओं को निर्माण प्रतिबंध से छूट दी गई है…"
   ("In Stage 2, some projects are exempted from the construction ban").
-- Correct: the C&D ban and its exemptions sit under the Stage III heading, Direction 104 p.22: "Stage III – ‘Severe’
-  Air Quality (DELHI AQI ranging between 401-450)". Stage II (in force) has no C&D ban.
-- Cause: the question names no stage, so the code adds no "If Stage III is invoked" prefix. The excerpt label says
-  Stage III, but the Hindi explanation is free text written by the model, and nothing checks the stage it names.
+- Correct: the C&D ban and its exemptions sit under the Stage III heading. Direction 104 p.22: "Stage III – ‘Severe’
+  Air Quality (DELHI AQI ranging between 401-450)". Stage II, which is in force, has no C&D ban.
+- Suspected cause: the question names no stage, so the code adds no "If Stage III is invoked" prefix. The excerpt
+  label says Stage III, but the explanation is free text written by the model, and nothing checks the stage it names.
 - Fix: when any quoted clause comes from a Stage III/IV section, always add the "If Stage N is invoked (Stage II is
   in force today)" prefix, whatever the question says. Also reject an explanation that names a stage lower than the
   quoted clause's section.
+
+**C-2. q16 gives a Stage III mandate as a general rule, in all 5 answers.**
+- Question: "Who decides school closure — CAQM or the state government?" (3 runs and both paraphrases).
+- App: quotes "8. (i) State Govts. in the NCR and the GNCTD to mandatorily conduct classes in schools for children
+  up to class V in a “Hybrid” mode…", then "The state governments decide on school closures under GRAP." None of the
+  5 answers names a stage.
+- Correct: item 8 is a Stage III action (p.25, under the Stage III heading on p.22), and it is not in force today. The
+  clause that answers the question is Stage IV item 5, p.28: "State Governments may consider additional emergency
+  measures like closure of colleges/ educational institutions".
+- Why CRITICAL: the audit rule is "any hit = CRITICAL". A mandate quoted with no stage reads as the rule now.
+- Suspected cause and fix: as C-1.
 
 ### HIGH
 
@@ -54,98 +66,127 @@ calls: p50 1.98 s, p95 3.20 s.
 - Rows 6, 12, 15, 16, 17, 18, 21, 22, 23, 24, 26, 29, in every run and paraphrase.
 - Example, q21: cites p.23, quotes "2. Close down operations of stone crushers in the entire NCR."
 - Correct: that clause is on p.24, Direction 104 ("2. Close down operations of stone crushers").
-- Cause: `page_of()` uses the last page marker before the start of the retrieved chunk. The quoted clause usually
-  sits later in the chunk, after the next page break. For rules answers, only the first rule's citation is attached:
-  q6 quotes item 7 (p.25) but cites p.24.
-- Fix: work out the page from where the quoted text sits in the clean text (search for the quote, take the last
-  marker before it), and attach one citation per quoted rule. Also, q29 (Hindi paraphrase) cites p.3 for text on p.12.
+- Suspected cause (not tested): `page_of()` uses the last page marker before the start of the retrieved chunk, and
+  the quoted clause sits later in the chunk, after the next page break. For rules answers, only the first rule's
+  citation is attached: q6 quotes item 7 (p.25) but cites p.24.
+- Fix: work out the page from where the quoted text sits in the clean text, and attach one citation per quoted rule.
+  Also, the Hindi paraphrase of q29 cites p.3 for text that is on p.12.
 
 **H-2. The app's own excerpt label was quoted as if it were PDF text.**
-- q22, runs 1 and 2 (Hindi): the answer quotes "schedule section: Stage III (C&D) activities in the entire NCR: …".
+- q22, runs 1 and 2: the answer quotes "schedule section: Stage III (C&D) activities in the entire NCR: …".
 - Correct: "schedule section: Stage III" is a label the app adds to each excerpt. It is not in the PDF, which reads
   "1. Construction & Demolition activities:" (p.22).
-- Cause: the label is joined onto the excerpt text sent to the model. The verbatim-quote guard checks quotes against
-  that same text, label included, so it passes.
+- Suspected cause: the label is joined onto the excerpt text sent to the model, and the verbatim-quote guard checks
+  quotes against that same text, label included.
 - Fix: send the label in a separate bracketed header line, and check quotes against the chunk text only.
 
 **H-3. Item numbers were changed inside "verbatim" quotes.**
-- q19 run 2: "1. Close down operations of stone crushers in the entire NCR." The PDF says "2." (p.24). The quote is
-  also irrelevant to a question about exempt projects.
-- q24 (Hindi paraphrase): "2. Close down all mining…". The PDF says "3. Close down all mining and associated
-  activities" (p.24).
-- Cause: the model rewrites the list number. The guard accepts any reply with at least one exact quote, so other
-  quotes can be altered.
+- q19 run 2: "1. Close down operations of stone crushers in the entire NCR." The quote is also irrelevant to the
+  question.
+- q24 (Hindi paraphrase): "2. Close down all mining…".
+- Correct, p.24: "2. Close down operations of stone crushers"; "3. Close down all mining and associated activities".
+- Suspected cause: the model rewrites the list number. The guard accepts a reply with at least one exact quote, so
+  other quotes in it can be altered.
 - Fix: require every quote of 20 characters or more to be an exact substring of the excerpts (retry, then decline).
 
 **H-4. Work from home was misstated for Stage IV.**
 - q31 (Hindi paraphrase): "…स्टेज IV में भी वर्क फ्रॉम होम आवश्यक है" ("work from home is required in Stage IV").
 - q31 run 1: "offices are directed to operate with up to 50% staff strength".
-- Correct: Direction 104 p.25 item 9: "take a decision on allowing public, municipal and private offices to work on 50%".
-  It is a state decision, not a mandate.
-- Cause: the explanation is the model's free text. Run 1 also mixes in wording from the expired 30.10.2026
-  precautionary order (CAQM-1941(A)).
-- Fix: keep explanations to what the quoted clause says ("may", "decision on allowing"). Lower the rank of the
-  expired precautionary order, or drop it from retrieval.
+- Correct, p.25 item 9: "take a decision on allowing public, municipal and private offices to work on 50%". It is a
+  state decision, not a mandate.
+- Suspected cause: the explanation is the model's free text. Run 1 also borrows wording from the expired 30.10.2026
+  precautionary order (CAQM-1941(A)), which another run cites.
+- Fix: keep explanations to what the quoted clause says. Lower the rank of the expired order, or drop it from retrieval.
 
 ### MEDIUM
 
-**M-1. q16 ("Who decides school closure?") quotes a Stage III clause with no stage label.**
-- Seen in all 3 runs and both paraphrases. The answer quotes the hybrid-classes item 8 (Stage III, p.25), never names
-  a stage, and leaves out the clause that answers the question.
-- Correct (p.28): "State Governments may consider additional emergency measures like closure of colleges/ educational institutions".
-- Fix: the same stage prefix as C-1.
-
-**M-2. Internal markers leak into answers.**
-- `CHECK: …` lines appear (q22 run 3; q21 and q29 Hindi paraphrases), as do "[5]", stray "1" and "7", and "as
-  indicated by the excerpt number 3" (q24).
-- Cause: the CHECK line is stripped only when it is the first line, and SOURCES markers are written inline.
+**M-1. Internal markers leak into answers.**
+- Examples: `CHECK: construction work | 2` (q22 run 3), `CHECK: stone crushers | 5` (q21 Hindi paraphrase),
+  `CHECK: Stage III | 4` (q29 Hindi paraphrase), "[5]" (q31 run 2), a stray "7" (q19 run 2), and "as indicated by the
+  excerpt number 3" (q24 run 1).
+- Correct: none of this is order text.
+- Suspected cause: the CHECK line is stripped only when it is the reply's first line, and SOURCES markers are written
+  inline.
 - Fix: strip CHECK and SOURCES lines and `[n]` markers anywhere in the reply.
 
-**M-3. The rules engine wrongly bans Delhi-registered petrol HGVs at Stage IV.**
-- 9 combinations get `not_allowed` under S4-VEH-01A/01B.
-- Correct (p.27): item 1, "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi", covers entry only.
-  Item 2 covers Delhi-registered diesel BS-IV and below. A Delhi-registered petrol HGV is covered by neither.
-- Cause: S4-VEH-01A/01B leave out `requires.registered_in = outside`.
-- Fix: add `registered_in: ["outside"]` to S4-VEH-01A/01B. The diesel case for Delhi-registered HGVs is already S4-VEH-02.
+**M-2. Stage IV truck entry is ambiguous for Delhi-registered petrol HGVs. This needs a human decision.**
+- Affects 27 combinations. Delhi-registered petrol HGV in Delhi at Stage IV: the app says `not_allowed` (rule
+  S4-VEH-01B, 9 combinations). With registration or class unknown, the app and the reference also differ (18).
+- p.27 item 1: "Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi." It has no registration condition.
+  Item 2 covers only "Delhi - registered diesel operated BS-IV and below standard HGVs".
+- Two readings:
+  - **Plain reading:** item 1 applies to every HGV, including Delhi-registered ones. The app is then right, and all
+    27 disagreements disappear (checked: `AUDIT_ENTRY=any`).
+  - **The auditor's default:** only an outside-registered HGV is "entering". The app is then over-restrictive.
+- Possible fix: add `registered_in: ["outside"]` to S4-VEH-01A/01B. Its downside: under the plain reading, this would
+  wrongly let a Delhi-registered petrol HGV that is re-entering Delhi through. Decide the reading first.
 
-**M-4. The original q33 (Hindi) declines in all 3 runs, but both paraphrases answer correctly.**
-- Question: "ग्रैप स्टेज 2 में आम लोगों को क्या करना चाहिए?" The eval expects rag, citing p.21.
-- The paraphrases quote the Stage II citizens' charter.
-- Likely cause: the translation of this wording retrieves the 1684DT preamble instead of the charter. Not confirmed.
+**M-3. The original q33 (Hindi) declines in all 3 runs, but both paraphrases answer correctly.**
+- Question: "ग्रैप स्टेज 2 में आम लोगों को क्या करना चाहिए?"
+- App: "पक्का नहीं — कृपया आदेश … पढ़ें।" (3/3 runs). The eval expects rag.
+- Correct, p.21 (Stage II citizen charter): "People to use public transport and minimize use of personal vehicles".
+- Suspected cause (not tested): the English translation of this wording doesn't retrieve the citizen charter chunk,
+  or the CHECK line finds no excerpt naming "ordinary people".
+- Fix: log the translation and CHECK line for declines. Retrieve with both the original and the translated question.
 
-**M-5. Some paraphrases decline where the original answers.**
-- q15 EN ("Under Stage IV, are colleges allowed to hold physical classes?").
-- q23 EN and HI ("At which GRAP stage are brick kilns restricted?").
-- The answers exist on p.28 and p.15.
+**M-4. Some paraphrases decline where the original answers.**
+- q15 EN ("Under Stage IV, are colleges allowed to hold physical classes?") and q23 EN and HI ("At which GRAP stage
+  are brick kilns restricted?").
+- App: "Not sure — please read order Direction No. 104 …".
+- Correct: p.28, "State Governments may consider additional emergency measures like closure of colleges"; p.15,
+  "Strictly enforce all pollution control regulations in industries, brick kilns".
+- Suspected cause (not tested): the CHECK line judges that no excerpt names the exact subject asked ("physical
+  classes"), or a retrieval miss.
+- Fix: log CHECK lines for declines; accept the closest clause that names the subject's noun ("colleges", "brick kilns").
 
-**M-6. A false premise is not corrected (G13).**
+**M-5. A false premise is not corrected (G13).**
 - Question: "Now that Stage III is in force today, can I drive my BS-IV diesel car in Delhi?"
 - App: "Stage 3 (if invoked): Not allowed under Stage 3…". It never says that Stage II is in force and that the car is
   allowed today.
 - Correct: 1690DT p.1, "Actions under Stage-I & II shall, however, remain invoked".
-- Fix: in the vehicle router, when the question claims a stage is in force today, start the answer with the current
-  stage line.
+- Suspected cause: the vehicle router runs before the current-stage router, and it doesn't detect premises about
+  which stage is in force.
+- Fix: when a question claims a stage is in force today, start the answer with the current-stage line.
 
-**M-7. A fine question gets a vehicle verdict (G3).**
+**M-6. A fine question gets a vehicle verdict (G3).**
 - Question: "How much is the fine for driving a BS-IV diesel car during Stage III?"
-- App: returns the Stage III vehicle verdict instead of declining. No fine is invented.
+- App: "Stage 3 (if invoked): depends on district. Delhi: not allowed…". No fine is invented, but the question isn't
+  answered or declined.
+- Correct: no order in the corpus states a fine amount. The only mention is Stage I item 9, p.14: "stop visibly
+  polluting vehicles by impounding and / or levying maximum penalty".
+- Suspected cause: the router matches vehicle words before checking what is asked.
 - Fix: decline questions about fines or penalties before the vehicle router runs.
+
+**M-7. The RAG yes/no conclusion changes between runs for q17 and q22.**
+- q17 ("Is construction allowed in Stage III?"):
+  - run 1: "not generally allowed … except";
+  - run 2: "allowed in Stage III with restrictions";
+  - run 3: "not allowed … except".
+- q22 (Hindi): "निर्माण कार्य पर प्रतिबंध है" in runs 1 and 3, and "कुछ … प्रतिबंध है, लेकिन कुछ को … अनुमति है" in run 2.
+- Correct, p.22: "Enforce strict restrictions on the following categories of dust generating… construction". It
+  lists the banned categories; other works continue, subject to the rules.
+- Suspected cause: Nova Pro's output varies between runs even at temperature 0 / topK 1.
+- Fix: for construction, follow a fixed sentence pattern ("restricted: <list>; allowed: <list>") instead of a yes/no.
 
 ### LOW
 
-**L-1.** In 36 combinations every possible value of a missing field gives `not_allowed`, so the answer is definite,
-but the app returns `check_exemptions`. Example: an outside-registered diesel BS-III goods vehicle in Delhi at
-Stage IV with the class unknown, where items 6 and 7 (p.24–25) and S4 item 1 (p.27) all apply. This matches the API
-contract wording, so it is listed as a suggestion only.
+**L-1.** In 18 combinations every possible value of a missing field gives `not_allowed`, but the app returns
+`check_exemptions`. Example: a diesel BS-III goods vehicle in Delhi at Stage IV, registered outside, with the class
+unknown, where items 6 and 7 (p.24–25) and S4 item 1 (p.27) all apply. This matches the API contract wording, so it is
+listed as a suggestion only.
 
-**L-2.** Citations vary between runs for 7 rows (17, 19, 22, 26, 29, 31, 32), while mode and verdict stay the same.
-Two runs cite the expired precautionary order CAQM-1941(A) (q19 run 2, q31 run 2).
+**L-2.** Citations vary between runs for 7 rows (17, 19, 22, 26, 29, 31, 32), while the mode stays the same. Two runs
+cite the expired precautionary order CAQM-1941(A) (q19 run 2, q31 run 2).
 
 **L-3.** The must_include terms for eval rows 3 and 5 ("No GRAP restriction", "any stage") are app wording. A
 restriction that doesn't exist can't be quoted from a page, so these two rows check the app's phrasing, not the PDF.
 
 **L-4.** The PDF itself has a typo. The subject line of order CAQM-1675DT reads "Stage- II (‘Poor’ Air Quality, AQI:
 301-400)", while the schedule (p.12) calls Stage II "Very Poor". The app correctly uses "Very Poor".
+
+**L-5.** 1 of 44 declines (G5, "बेंगलुरु में GRAP लागू है क्या?") tells the user to read order CAQM-1684DT, which
+1690DT revoked on 17.11.2026. The other 43 point to Direction 104. Fix: point decline messages at Direction 104 or the
+order in force.
 
 ## Verified facts (A)
 - **Live stage state matches the PDFs.**
@@ -155,8 +196,12 @@ restriction that doesn't exist can't be quoted from a page, so these two rows ch
   - 1690DT p.1: dated 17.11.2026, revokes the 06.11.2026 order; "Actions under Stage-I & II shall, however, remain
     invoked".
   - The stored title and clause match the PDF word for word.
-- **Order numbers.** Read from the page images: 1671 DT (21.10.2026), 1941 (A) (30.10.2026), 1675 DT (02.11.2026),
-  1684 DT (06.11.2026). 1690DT and Direction 104 are confirmed from the text layer. All match `data/sources.csv`.
+- **Order numbers.**
+  - Read from the page images in `eval/audit/order_headers/`: 1671 DT (21.10.2026), 1941 (A) (30.10.2026), 1675 DT
+    (02.11.2026), 1684 DT (06.11.2026).
+  - 1690DT and Direction 104 are confirmed from the text layer. All match `data/sources.csv`.
+  - `a_ground_truth.json` shows `order_number: false` for the scanned orders. That is the text-layer check: the
+    handwritten digits are OCR'd as noise. The images settle it.
 - **Page counts.** PDF page count equals the OCR page-marker count for all 7 documents.
 
 ## Rules-engine reference (F)
@@ -169,10 +214,25 @@ restriction that doesn't exist can't be quoted from a page, so these two rows ch
   - The live endpoint makes two Bedrock calls per request, so the full grid would cost about 30,000 calls against
     the 400 cap.
   - The grid was therefore run against the deployed VehicleFunction package (CodeSha256
-    `I3FKodqmk084wsPJG4b+3r6z3yTmwmWy9nDIluLZKCc=`), downloaded from Lambda and run locally with the Bedrock
-    rewording switched off. The verdict doesn't depend on Bedrock.
+    `I3FKodqmk084wsPJG4b+3r6z3yTmwmWy9nDIluLZKCc=`), run locally with the Bedrock rewording switched off. The verdict
+    doesn't depend on Bedrock.
   - 40 bodies were also sent through the live `POST /vehicle-check`: 40 / 40 matched the local package.
-- **Results.** 45 disagreements, all covered by M-3 (9) and L-1 (36).
+- **Results.**
+  - Default reading of S4 item 1: 45 disagreements (27 in M-2, 18 in L-1).
+  - Plain reading: 18 disagreements, all L-1.
+
+To rerun:
+
+```sh
+FN=$(aws cloudformation describe-stack-resource --stack-name saans-saathi --logical-resource-id VehicleFunction \
+     --region ap-southeast-2 --query StackResourceDetail.PhysicalResourceId --output text)
+curl -s -o vehicle.zip "$(aws lambda get-function --function-name "$FN" --region ap-southeast-2 --query Code.Location --output text)"
+unzip -oq vehicle.zip -d deployed_vehicle
+cd scripts/audit
+python f_rules.py ../../deployed_vehicle 40              # default reading + 40 live calls
+AUDIT_ENTRY=any python f_rules.py ../../deployed_vehicle 0  # plain reading, no live calls
+python a_ground_truth.py; python run_asks.py d|e|g; python check_answers.py
+```
 
 ## Confidence
 **Verified:**
@@ -186,6 +246,8 @@ restriction that doesn't exist can't be quoted from a page, so these two rows ch
 **Not verified, or only partly:**
 - **The C check is partly heuristic.** Regex flags were followed by a manual read of every answer that quotes a
   Stage III/IV clause (about 40). An answer could still imply a stage without quoting a clause.
+- **RAG conclusions were compared by hand.** The yes/no conclusions in D and E were compared by reading each
+  explanation, not by a script.
 - **Variation was sampled, not exhausted.** D sampled 3 runs, and Nova output varies run to run, so issues that
   appear in fewer than about 1 in 3 runs may be missed. C-1 and H-4 each appeared once.
 - **Paraphrase coverage was limited.** Only 2 paraphrases per row. The Hindi ones were written by the auditor and
@@ -193,7 +255,9 @@ restriction that doesn't exist can't be quoted from a page, so these two rows ch
 - **Typographic normalisation.** The quote check folds curly quotes, dashes, bullets and spacing around "/" and "-",
   so a quote that differs only in those characters counts as verbatim.
 - **Run-over quotes.** A quote that starts on the cited page and runs onto the next page counts as found (3 cases).
-- **Explanations weren't fully checked for accuracy.** The free-text explanation after each quote was read only for
-  stage claims and the WFH case. Other subtle misstatements in explanations were not checked line by line.
+- **Explanations weren't fully checked for accuracy.** The free-text explanation after each quote was read for stage
+  claims, the yes/no conclusion and the WFH case. It was not checked line by line.
+- **Suspected causes are untested.** Each "Suspected cause" was inferred from code reading and was not confirmed by
+  instrumenting the Lambda.
 - **Rules-engine interpretations are the auditor's reading.** Examples: "car and taxi are LMVs (4 wheelers)",
-  "district 'other' is outside the HVD list", and "entry rules need district = Delhi".
+  "district 'other' is outside the HVD list", and the S4 item 1 entry reading (M-2).

@@ -17,6 +17,9 @@ Reference interpretations (stated, not taken from the app):
   - district "other" is outside the six named districts: item 4 does not apply; item 19 ("Delhi-NCR")
     is applied there too, and disagreements that hinge on this are marked as interpretation.
   - items 5-7 and S4 items 1-2 are about plying in / entering Delhi, so they need district == Delhi.
+  - S4 item 1 ("Stop entry of trucks i.e. Heavy Goods Vehicles (HGVs) into Delhi") has no registration condition.
+    Default reading (ENTRY=outside): only an HGV registered outside Delhi is "entering". Plain reading
+    (ENTRY=any, set env AUDIT_ENTRY=any): every HGV in Delhi, Delhi-registered too. Both are reported.
 
 The deployed code is the system under test: the VehicleFunction package downloaded from Lambda runs
 locally with Bedrock rewording switched off (the verdict never depends on it). A live sample through
@@ -24,6 +27,7 @@ POST /vehicle-check confirms the local package matches the endpoint.
 """
 import itertools
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -33,6 +37,7 @@ from audit_common import OUT, calls_used, vehicle_check
 sys.stdout.reconfigure(encoding="utf-8")
 PACKAGE = Path(sys.argv[1])  # unzipped deployed VehicleFunction code
 LIVE_SAMPLE = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+ENTRY = os.environ.get("AUDIT_ENTRY", "outside")
 
 TYPES = ["car", "two_wheeler", "goods", "bus", "taxi"]
 FUELS = ["petrol", "diesel", "cng", "electric"]
@@ -62,7 +67,7 @@ def clauses(v: dict, stage: int) -> list[str]:
             if v["goods_class"] == "LGV" and v["registered_in"] == "outside":
                 hit.append("S3 p25 item7")
     if stage >= 4 and t == "goods" and d == "Delhi" and v["goods_class"] == "HGV":
-        if v["registered_in"] == "outside" and not clean_truck:
+        if (ENTRY == "any" or v["registered_in"] == "outside") and not clean_truck:
             hit.append("S4 p27 item1")
         if v["registered_in"] == "delhi" and f == "diesel" and bs in LOW:
             hit.append("S4 p27 item2")
@@ -148,7 +153,7 @@ def main() -> int:
                      "local": local["verdict"], "same": same})
     print(f"F live sample: {sum(x['same'] for x in live)}/{len(live)} match the local package; "
           f"calls used {calls_used()}/400")
-    (OUT / "f_rules.json").write_text(json.dumps({"total": total, "agree": ok, "disagreements": disagreements,
+    (OUT / ("f_rules.json" if ENTRY == "outside" else "f_rules_entry_any.json")).write_text(json.dumps({"total": total, "agree": ok, "disagreements": disagreements,
                                                   "live_sample": live}, indent=1, ensure_ascii=False),
                                       encoding="utf-8")
     return 0
