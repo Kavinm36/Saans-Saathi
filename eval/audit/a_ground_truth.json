@@ -1,0 +1,808 @@
+{
+ "A1": [
+  {
+   "id": 1,
+   "page": 24,
+   "term": "BS IV diesel",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 1,
+   "page": 24,
+   "term": "Delhi",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 1,
+   "page": 24,
+   "term": "strict restrictions",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 2,
+   "page": 24,
+   "term": "strict restrictions",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 2,
+   "page": 24,
+   "term": "BS III petrol",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 2,
+   "page": 24,
+   "term": "Gurugram",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 3,
+   "page": 24,
+   "term": "No GRAP restriction",
+   "pdftotext": "MISSING",
+   "ocr": "MISSING"
+  },
+  {
+   "id": 3,
+   "page": 24,
+   "term": "any stage",
+   "pdftotext": "MISSING",
+   "ocr": "MISSING"
+  },
+  {
+   "id": 5,
+   "page": 24,
+   "term": "No GRAP restriction",
+   "pdftotext": "MISSING",
+   "ocr": "MISSING"
+  },
+  {
+   "id": 5,
+   "page": 24,
+   "term": "any stage",
+   "pdftotext": "MISSING",
+   "ocr": "MISSING"
+  },
+  {
+   "id": 6,
+   "page": 24,
+   "term": "Medium Goods",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 6,
+   "page": 24,
+   "term": "outside Delhi",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 6,
+   "page": 24,
+   "term": "enter Delhi",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 7,
+   "page": 27,
+   "term": "Stop entry of trucks",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 7,
+   "page": 27,
+   "term": "BS-VI diesel trucks",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 7,
+   "page": 27,
+   "term": "permitted to enter Delhi",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 8,
+   "page": 17,
+   "term": "inter-city/ inter-state buses",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 8,
+   "page": 17,
+   "term": "EV / CNG / BS-VI Diesel",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 9,
+   "page": 24,
+   "term": "strict restrictions",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 9,
+   "page": 24,
+   "term": "BS IV diesel",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 9,
+   "page": 24,
+   "term": "Sonipat",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 10,
+   "page": 24,
+   "term": "BS IV diesel",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 10,
+   "page": 24,
+   "term": "Ghaziabad",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 12,
+   "page": 25,
+   "term": "up to class V",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 12,
+   "page": 25,
+   "term": "Hybrid",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 12,
+   "page": 25,
+   "term": "wherever online mode is",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 14,
+   "page": 27,
+   "term": "class VI to IX and XI",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 14,
+   "page": 27,
+   "term": "Hybrid",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 14,
+   "page": 27,
+   "term": "wherever online mode is feasible",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 15,
+   "page": 28,
+   "term": "State Governments may consider",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 15,
+   "page": 28,
+   "term": "closure of colleges",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 16,
+   "page": 28,
+   "term": "State Governments may consider",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 16,
+   "page": 28,
+   "term": "educational institutions",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 17,
+   "page": 22,
+   "term": "strict restrictions",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 17,
+   "page": 22,
+   "term": "dust generating",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 17,
+   "page": 22,
+   "term": "All demolition works",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 18,
+   "page": 22,
+   "term": "minor indoor repairs / maintenance",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 18,
+   "page": 22,
+   "term": "Painting",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 18,
+   "page": 22,
+   "term": "polishing and varnishing",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 19,
+   "page": 23,
+   "term": "Railway services",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 19,
+   "page": 23,
+   "term": "Metro Rail Services",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 19,
+   "page": 23,
+   "term": "Hospitals/ health care facilities",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 20,
+   "page": 15,
+   "term": "diesel generator sets",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 20,
+   "page": 15,
+   "term": "regular source of power supply",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 20,
+   "page": 15,
+   "term": "regulated operations",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 21,
+   "page": 24,
+   "term": "Close down operations",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 21,
+   "page": 24,
+   "term": "stone crushers",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 21,
+   "page": 24,
+   "term": "entire NCR",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 22,
+   "page": 22,
+   "term": "Construction & Demolition",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 22,
+   "page": 22,
+   "term": "strict restrictions",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 22,
+   "page": 22,
+   "term": "dust generating",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 23,
+   "page": 15,
+   "term": "brick kilns",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 23,
+   "page": 15,
+   "term": "approved fuels only",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 24,
+   "page": 24,
+   "term": "Close down all mining",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 24,
+   "page": 24,
+   "term": "entire NCR",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 25,
+   "page": 1,
+   "term": "Stage-I & II",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 25,
+   "page": 1,
+   "term": "02.11.2026",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 25,
+   "page": 1,
+   "term": "remain invoked",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 26,
+   "page": 12,
+   "term": "Very Poor",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 26,
+   "page": 12,
+   "term": "301-400",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 27,
+   "page": 21,
+   "term": "public transport",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 27,
+   "page": 21,
+   "term": "minimize use of personal vehicles",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 27,
+   "page": 21,
+   "term": "air filters",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 28,
+   "page": 1,
+   "term": "Revocation of actions",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 28,
+   "page": 1,
+   "term": "Stage III",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 28,
+   "page": 1,
+   "term": "17.11.2026",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 29,
+   "page": 12,
+   "term": "shall be continued",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 29,
+   "page": 12,
+   "term": "in addition to",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 29,
+   "page": 12,
+   "term": "Stage I and II",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 31,
+   "page": 25,
+   "term": "a decision on allowing",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 31,
+   "page": 25,
+   "term": "50%",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 31,
+   "page": 25,
+   "term": "work from home",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 32,
+   "page": 14,
+   "term": "open burning",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 33,
+   "page": 21,
+   "term": "public transport",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 33,
+   "page": 21,
+   "term": "air filters",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 33,
+   "page": 21,
+   "term": "open burning of solid waste",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 34,
+   "page": 12,
+   "term": "Sub-Committee on GRAP",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  },
+  {
+   "id": 34,
+   "page": 12,
+   "term": "issue necessary orders",
+   "pdftotext": "strict",
+   "ocr": "strict"
+  }
+ ],
+ "A2": [
+  {
+   "id": 1,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 2,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 3,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 5,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 6,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 7,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 8,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 9,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 10,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 12,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 14,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 15,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 16,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 17,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 18,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 19,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 20,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 21,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 22,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 23,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 24,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 25,
+   "order_no": "No.120017/27/GRAP/2021/CAQM-1690DT",
+   "issues": []
+  },
+  {
+   "id": 26,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 27,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 28,
+   "order_no": "No.120017/27/GRAP/2021/CAQM-1690DT",
+   "issues": []
+  },
+  {
+   "id": 29,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 31,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 32,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 33,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  },
+  {
+   "id": 34,
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "issues": []
+  }
+ ],
+ "A3": {
+  "dynamodb": {
+   "note": "since/order_no = order that invoked the current stage; latest_* = newest CAQM order. latest_order_title and latest_order_clause are copied verbatim from page 1 of that order.",
+   "order_file": "2026-11-02_stage-2-invoked.pdf",
+   "stage": "2",
+   "since": "2026-11-02",
+   "id": "current",
+   "order_no": "No.120017/27/GRAP/2021/CAQM-1675DT",
+   "latest_order_date": "2026-11-17",
+   "latest_order_no": "No.120017/27/GRAP/2021/CAQM-1690DT",
+   "latest_order_title": "Revocation of actions under Stage III (‘Severe’ category, AQI range 401-450) of GRAP and intensifying actions under Stage-I & II of Graded Response Action Plan",
+   "latest_order_clause": "Actions under Stage-I & II shall, however, remain invoked and be implemented as per the modified GRAP dated 29.09.2026",
+   "latest_order_page": "1",
+   "latest_order_file": "2026-11-17_stage-3-revoked.pdf",
+   "order_title": "Implementation of actions under Stage II"
+  },
+  "field_checks": {
+   "stage": true,
+   "since": true,
+   "order_no": true,
+   "latest_order_no": true,
+   "latest_order_date": true
+  },
+  "pdf_1675_dated_02.11.2026": true,
+  "pdf_1675_invokes_stage_ii": true,
+  "pdf_1690_dated_17.11.2026": true,
+  "pdf_1690_revokes_06.11.2026_order": true,
+  "pdf_1690_stage_i_ii_remain": true,
+  "pdf_1690_title": true,
+  "seed_title_clause_verbatim": {
+   "latest_order_title": true,
+   "latest_order_clause": true
+  }
+ },
+ "A2_docs": [
+  {
+   "file": "2026-09-29_direction-104_revised-grap-schedule.pdf",
+   "order_no": "Direction No. 104 (F. No. A-110018/01/2021-CAQM)",
+   "date": true,
+   "subject_csv": "Revised Schedule of GRAP for NCR",
+   "order_number": true,
+   "pages_pdf": 28,
+   "pages_ocr": 28,
+   "subject_on_pdf": "Directions under Section 12 of the Commission for Air Quality Management in National Capital Region and Adjoining Areas Act, 2021 – Revised Schedule of the Grad"
+  },
+  {
+   "file": "2026-09-29_grap-schedule-annexure.pdf",
+   "order_no": "GRAP Schedule (Revision 29.09.2026)",
+   "date": true,
+   "subject_csv": "GRAP stages and actions annexure",
+   "order_number": false,
+   "pages_pdf": 17,
+   "pages_ocr": 17,
+   "subject_on_pdf": ""
+  },
+  {
+   "file": "2026-10-21_stage-1-invoked.pdf",
+   "order_no": "No.120017/27/GRAP/2021/CAQM-1671DT",
+   "date": true,
+   "subject_csv": "Implementation of actions under Stage I",
+   "order_number": false,
+   "pages_pdf": 8,
+   "pages_ocr": 8,
+   "subject_on_pdf": ": Implementation of actions under Stage I ('Poor' Air Quality, AQI: 2O1-3OO| of extant schedule of GRAP in Delhi-NCR The Commission for Air Quality Management i"
+  },
+  {
+   "file": "2026-10-30_precautionary-measures.pdf",
+   "order_no": "No.120017/27/GRAP/2021/CAQM-1941(A)",
+   "date": true,
+   "subject_csv": "Time-bound precautionary measures 5-20 Nov 2026 (expired; not a stage order)",
+   "order_number": false,
+   "pages_pdf": 3,
+   "pages_ocr": 3,
+   "subject_on_pdf": "Implementatloa of precautlonery measures for preventlon and cortrol of eir pollutlon ln Delhi-NCR during OSth to 20th November, 2026. High levels of air polluti"
+  },
+  {
+   "file": "2026-11-02_stage-2-invoked.pdf",
+   "order_no": "No.120017/27/GRAP/2021/CAQM-1675DT",
+   "date": true,
+   "subject_csv": "Implementation of actions under Stage II",
+   "order_number": false,
+   "pages_pdf": 17,
+   "pages_ocr": 17,
+   "subject_on_pdf": ": Implementation of actions under Stage- II l'Poor' Air Quality, AQI: 3O1-4OO! of extant schedule of GRAP in Delhi-NCR The Commission for Air Quality Managcment"
+  },
+  {
+   "file": "2026-11-06_stage-3-invoked.pdf",
+   "order_no": "No.120017/27/GRAP/2021/CAQM-1684DT",
+   "date": true,
+   "subject_csv": "Invocation of actions under Stage III",
+   "order_number": false,
+   "pages_pdf": 22,
+   "pages_ocr": 22,
+   "subject_on_pdf": ": Invocation of actions under Stage III ('Severe'Air Quality' AQI: 4Ol- 45Of of extant schedule of GRAP in Delhi-NCR The Commission for Air Quality Management i"
+  },
+  {
+   "file": "2026-11-17_stage-3-revoked.pdf",
+   "order_no": "No.120017/27/GRAP/2021/CAQM-1690DT",
+   "date": true,
+   "subject_csv": "Revocation of Stage III; Stage I and II continue",
+   "order_number": true,
+   "pages_pdf": 11,
+   "pages_ocr": 11,
+   "subject_on_pdf": ": Revocation of actions under Stage III l'Severe' category, AQI range 4O1-45O1 of GRAP and' intensifying actions under Stage-I & II of Graded Response Action Pl"
+  }
+ ]
+}
