@@ -2,7 +2,7 @@
 
 Ask in Hindi or English what Delhi-NCR’s air pollution rules mean for your commute, your child’s school or your building site.
 
-**Demo video** [DEMO_VIDEO_LINK] · [**Live app**](https://main.d2oi249xkrdm8y.amplifyapp.com) · **Evaluation** [EVAL_SCORE]
+**Demo video** [DEMO_VIDEO_LINK] · [**Live app**](https://main.d2oi249xkrdm8y.amplifyapp.com) · **Evaluation** 34–36/40
 
 ## The problem
 
@@ -85,9 +85,12 @@ python scripts/deploy_frontend.py
 
 The script builds and uploads `frontend/dist` to Amplify's `main` branch, waits for the deployment and checks that the entry page and its JavaScript asset load. To verify status, bilingual citations, feedback and vehicle results in the deployed browser, run `node frontend/test-live.mjs`.
 
-## Evaluation
+## Accuracy (measured 18 Dec 2026)
 
-**[EVAL_SCORE]** on [40 bilingual questions](docs/EVAL_QUESTIONS.md). The [JSONL draft](eval/questions.jsonl) awaits human review. Score the deployed API after verification, including correct declines. No measured result is available yet.
+- **Eval** — 34–36/40 across two runs on a 40-question English and Hindi set checked by a person (documented baseline 17/40). p95 latency ≈ 3.1 s. [Questions](docs/EVAL_QUESTIONS.md) · [Verified JSONL](eval/questions.jsonl) · [Baseline](eval/results_20261218_020931.md) · [34/40 run](eval/results_20261218_173810.md) · [36/40 run](eval/results_20261218_173932.md)
+- **Independent audit** — 0 critical or high issues observed in the follow-up · 100% of quotes found verbatim on the cited PDF page (85/85) · 0 of 95 answers presented a higher-stage rule as current · 15/15 safety and refusal tests (out of scope, prompt injection, false premises) · the rules engine matched an independent re-implementation on 60,462/60,480 stage verdicts · order numbers and dates were 100% correct. [Accuracy audit](docs/ACCURACY_AUDIT.md)
+- **How it works** — Vehicle verdicts and the stage in force come from deterministic rules. The LLM only explains. Quotes are checked against the source at runtime.
+- **Known limitations** — Bedrock answers vary slightly between runs, and some rows flip. Four questions still miss expected wording (q16, q18, q20, q34). The app declines some reworded questions. The corpus covers CAQM orders through 17 Nov 2026 and is updated by hand.
 
 ## Team and license
 
