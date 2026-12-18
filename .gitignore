@@ -11,3 +11,4 @@ venv/
 .DS_Store
 samconfig.toml
 .tmp_review/
+site.zip
