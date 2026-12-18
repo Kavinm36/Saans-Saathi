@@ -6,6 +6,7 @@ from typing import Any
 import boto3
 from botocore.config import Config
 
+from common.bedrock import DETERMINISTIC, NOVA_FIELDS
 from common.ddb import table
 from common.http import read_body, respond
 from vehicle.engine import CHOICES, DATA, HERE, OPTIONAL, decide, matching
@@ -51,7 +52,7 @@ def reword(clause: str, language: str) -> str:
             system=[{"text": f"Restate the clause in one plain {language} sentence. Add no facts. "
                              "Do not say whether anyone's vehicle is allowed."}],
             messages=[{"role": "user", "content": [{"text": clause}]}],
-            inferenceConfig={"maxTokens": 200, "temperature": 0},
+            inferenceConfig={"maxTokens": 200, **DETERMINISTIC}, additionalModelRequestFields=NOVA_FIELDS,
         )
         return reply["output"]["message"]["content"][0]["text"].strip()
     except Exception as error:

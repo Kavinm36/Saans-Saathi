@@ -222,3 +222,13 @@ def test_schedule_copies_enclosed_in_other_orders_are_dropped(fake):
     assert data["mode"] == "rag" and len(data["citations"]) == 1
     sent = fake.converse.call_args.kwargs["messages"][0]["content"][0]["text"]
     assert "[2]" not in sent
+
+
+def test_every_nova_call_is_greedy(fake):
+    reply(fake, "\"Stone crushers shall close down operations\" Stage III.\nSOURCES: 1")
+    ask("Is stone crushing allowed in Stage III?")
+    from vehicle.app import reword
+    reword("clause", "English")
+    for call in fake.converse.call_args_list:
+        assert call.kwargs["inferenceConfig"]["temperature"] == 0 and call.kwargs["inferenceConfig"]["topP"] == 1
+        assert call.kwargs["additionalModelRequestFields"] == {"inferenceConfig": {"topK": 1}}

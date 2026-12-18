@@ -10,6 +10,7 @@ import boto3
 
 from ask import current as in_force
 from ask.rules import asked_stage, route
+from common.bedrock import DETERMINISTIC, NOVA_FIELDS
 from common.ddb import table
 from common.http import DISCLAIMER, read_body, respond
 from vehicle.app import HERE as VEHICLE_DIR, pdf_url
@@ -77,7 +78,7 @@ def converse(system: str, text: str, max_tokens: int) -> str:
     reply = boto3.client("bedrock-runtime").converse(
         modelId=os.environ["ANSWER_MODEL_ID"], system=[{"text": system}],
         messages=[{"role": "user", "content": [{"text": text}]}],
-        inferenceConfig={"maxTokens": max_tokens, "temperature": 0})
+        inferenceConfig={"maxTokens": max_tokens, **DETERMINISTIC}, additionalModelRequestFields=NOVA_FIELDS)
     return reply["output"]["message"]["content"][0]["text"].strip()
 
 
