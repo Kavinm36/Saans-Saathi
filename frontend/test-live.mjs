@@ -133,7 +133,10 @@ try {
     await page.locator("[data-verdict=allowed] h2").scrollIntoViewIfNeeded();
     if (width === 390) await shot("vehicle-allowed");
     const outlook = page.locator("[data-outlook]").last();
-    await outlook.scrollIntoViewIfNeeded();
+    await outlook.waitFor();
+    await page
+      .locator("[data-verdict]")
+      .evaluate((el) => el.scrollIntoView({ block: "end" }));
     if (width === 390) await shot("vehicle-outlook");
     console.log(
       `${width}x844 | POST /vehicle-check 200 | allowed, ${result.outlook.length} outlook rows`,
