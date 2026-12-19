@@ -9,7 +9,7 @@ from typing import Any
 import boto3
 
 from ask import current as in_force
-from ask import postcheck
+from ask import outlook, postcheck
 from ask.rules import asked_stage, route
 from common.bedrock import DETERMINISTIC, NOVA_FIELDS
 from common.ddb import table
@@ -243,6 +243,36 @@ def in_force_order(chunk: dict[str, Any], current: dict[str, Any]) -> bool:
                 and int(meta["stage"]) > current["stage"])
 
 
+def topic_outlook(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any] | None:
+    """Answer for a "today" question whose topic only a higher stage covers; None for every other question."""
+    if asked_stage(question_en) or not (TODAY.search(question_en) or outlook.YES_NO.search(question_en)):
+        return None
+    order = DATA["order"]
+    schedule = {"metadata": {"source_file": order["file"]}}
+    try:
+        found = outlook.find(question_en, clean_text(schedule), current["stage"])
+    except Exception as error:  # S3 unavailable: the normal path decides
+        log.warning("outlook unavailable: %r", error)
+        return None
+    if not found:
+        return None
+    # retrieval over all stages must agree that a higher-stage passage is about the question
+    floor = float(os.environ.get("MIN_SCORE", "0.4"))
+    subject = {outlook.stem(w) for w in outlook.topic(question_en)}
+    if not any(c.get("score", 1) >= floor and ROMAN.get(section_of(c) or "", 0) > current["stage"]
+               and subject & outlook.stems(c["content"]["text"]) for c in retrieve(question_en, 50)):
+        return None
+    quotes = " ".join(f'"{q}"' for stage in sorted(found) for q in found[stage])
+    # the same post-check as any answer: verbatim, located on its page, framed as "If Stage N is invoked"
+    checked = postcheck.check(quotes, {order["file"]: source(schedule)}, current["stage"], None, lang)
+    if not checked:
+        return None
+    parts = [outlook.intro(question_en, current["stage"], lang), checked["answer"], outlook.note(question_en, lang)]
+    return {"mode": "rag", "answer": "\n\n".join(p for p in parts if p),
+            "citations": [{"order_no": order["order_no"], "date": order["date"], "title": order["title"],
+                           "page": page, "url": pdf_url(file)} for file, page in checked["cites"]]}
+
+
 def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     chunks = retrieve(question_en, 50)
     if TODAY.search(question_en) and current.get("order_file"):
@@ -348,18 +378,19 @@ def _ask(body: dict[str, Any]) -> dict[str, Any]:
     fixed = None
     try:
         question_en = question if lang == "en" else converse(
-            "Translate the user's question to English. Output only the translation.", question, 200)
+            "Translate the user's question to English. Output only the translation.", question, 200).split("\n\n")[0]  # the model may add a "Note: ..." paragraph
         fixed = in_force.premise(question_en, current)  # M-5: correct a wrong-stage premise first
         if fixed:
             question_en = fixed["question_en"]
         if FINE.search(question_en) or FINE_HI.search(question):
             result = fine_decline(lang)
         else:
-            ruled = route(question_en, current["stage"]) or (
-                in_force.answer(current) if in_force.asks_current(question if not fixed else "", question_en)
-                else None)
+            ruled = route(question_en, current["stage"])
+            ahead = None if ruled else topic_outlook(question_en, lang, current)
+            if not ruled and not ahead and in_force.asks_current(question if not fixed else "", question_en):
+                ruled = in_force.answer(current)
             result = ({**ruled, "answer": ruled["hi" if lang == "hi" else "en"]} if ruled
-                      else rag(question_en, lang, current))
+                      else ahead or rag(question_en, lang, current))
     except Exception as error:
         log.exception("ask failed: %r", error)
         order = DATA["order"]  # point at the schedule itself rather than answer

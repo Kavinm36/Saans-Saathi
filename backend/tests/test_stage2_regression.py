@@ -34,8 +34,6 @@ def schedule(fake):  # noqa: F811
 @pytest.mark.parametrize("question, translation, clause", [
     ("Is construction allowed today?", None, CONSTRUCTION),
     ("क्या आज निर्माण कार्य की अनुमति है?", "Is construction allowed today?", CONSTRUCTION),
-    ("Are schools hybrid today?", None, SCHOOLS),
-    ("क्या आज स्कूल हाइब्रिड हैं?", "Are schools hybrid today?", SCHOOLS),
 ])
 def test_today_question_never_sees_a_stage_iii_action(schedule, question, translation, clause):
     schedule.retrieve.return_value = {"retrievalResults": [chunk(clause)]}
@@ -43,6 +41,22 @@ def test_today_question_never_sees_a_stage_iii_action(schedule, question, transl
     data = ask(question)
     sent = [c.kwargs["messages"][0]["content"][0]["text"] for c in schedule.converse.call_args_list]
     assert data["mode"] == "declined" and not any(clause in s for s in sent)
+
+
+@pytest.mark.parametrize("question, translation, start, framing", [
+    ("Are schools hybrid today?", None, "No GRAP action on schools is in force at Stage II today.",
+     "If Stage III is invoked (Stage II is in force today):"),
+    ("क्या आज स्कूल हाइब्रिड हैं?", "Are schools hybrid today?",
+     "आज चरण II में स्कूलों पर GRAP की कोई कार्रवाई लागू नहीं है।", "यदि चरण III लागू होता है (आज चरण II लागू है):"),
+])
+def test_today_question_on_a_stage_iii_topic_gets_the_outlook(schedule, question, translation, start, framing):
+    """The Stage III clause is shown only behind the framing, and never sent to the model."""
+    schedule.retrieve.return_value = {"retrievalResults": [chunk(SCHOOLS)]}
+    answers(schedule, *([translation] if translation else []))
+    data = ask(question)
+    sent = [c.kwargs["messages"][0]["content"][0]["text"] for c in schedule.converse.call_args_list]
+    assert data["mode"] == "rag" and data["answer"].startswith(f'{start}\n\n{framing} "{SCHOOLS}"')
+    assert not any(SCHOOLS in s for s in sent)
 
 
 @pytest.mark.parametrize("question, translation, clause, prefix", [
