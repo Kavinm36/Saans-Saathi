@@ -263,11 +263,18 @@ try {
         ),
       );
   const card = () => page.locator("[data-verdict]").innerText();
+  // the clause, exemption and rule details are folded: open them before checking what is (not) there
+  const openRule = async () => {
+    await page.locator("[data-verdict]").waitFor();
+    const fold = page.getByText("Read the rule", { exact: true });
+    if (await fold.count()) await fold.click();
+  };
   const run = async (fields, verdict, outlook, text, rule, name) => {
     await choose(fields);
     await click("Check vehicle");
     await visible("[data-verdict=" + verdict + "] a");
     assert.deepEqual(await chips(), outlook);
+    await openRule();
     assert.ok((await card()).includes(text), "missing: " + text);
     assert.doesNotMatch(
       await card(),
@@ -309,6 +316,7 @@ try {
     null,
   );
   await click("Check vehicle");
+  await openRule();
   await visible("[data-verdict] blockquote");
   assert.equal(await page.locator("[data-verdict] blockquote").count(), 1);
   assert.ok((await card()).includes("Exemption: Persons with Disabilities"));
@@ -355,6 +363,7 @@ try {
   );
   assert.equal(await page.locator(".hint").count(), 0);
   await click("Check vehicle");
+  await openRule();
   assert.ok(!(await card()).includes("Exemption:"), "exemption repeated");
   assert.ok((await card()).includes("Other advisories (4)"));
   await click("Edit");
@@ -411,9 +420,29 @@ try {
     "For a definite answer, choose Truck size and Registered in",
   );
   await click("Check vehicle");
+  await openRule();
   assert.doesNotMatch(await card(), /goods_class|registered_in|PUC/);
   assert.ok((await card()).includes("Other advisories (5)"));
   console.log("missing_fields hint: " + hint);
+  // live backend order: verdict, LLM rewording, exemption, clause, condition. Only the rewording is dropped.
+  await click("Edit");
+  await page.evaluate((fixture) => (window.__vehicleFixture = fixture), {
+    ...FIXTURE,
+    verdict: "not_allowed",
+    explanation:
+      "Not allowed under Stage 3. Governments must limit old cars. Exemption: Persons with Disabilities may ply them. Rule text: “Impose strict restrictions on BS III petrol LMVs.” Applies only in Delhi.",
+  });
+  await click("Check vehicle");
+  await openRule();
+  const live = await card();
+  for (const text of [
+    "Not allowed under Stage III.",
+    "Exemption: Persons with Disabilities may ply them.",
+    "“Impose strict restrictions on BS III petrol LMVs.”",
+    "Applies only in Delhi.",
+  ])
+    assert.ok(live.includes(text), "missing: " + text);
+  assert.doesNotMatch(live, /Governments must limit|Rule text:/);
   await page.evaluate(() => delete window.__vehicleFixture);
   console.log(
     "390px | check_exemptions fixture: Stage III card, chip and hint passed",

@@ -80,6 +80,19 @@ try {
         await reply.locator("a.source").first().getAttribute("href"),
         /#page=\d+$/,
       );
+      // an excerpt is the whole quoted span of the answer, never cut at a quote mark inside the clause
+      const flat = (text) => text.replace(/\s+/g, " ").trim();
+      const whole = flat(answer.answer).replace(/(["“]) /g, "$1");
+      const excerpts = await reply.locator("blockquote").allInnerTexts();
+      assert.ok(excerpts.length > 0);
+      for (const text of excerpts) {
+        const inner = flat(text).slice(1, -1);
+        assert.ok(
+          whole.includes('"' + inner + '"') ||
+            whole.includes("“" + inner + "”"),
+          "cut excerpt: " + inner,
+        );
+      }
       const pdf = await page.request.get(citation.url);
       assert.equal(pdf.status(), 200);
       assert.equal((await pdf.body()).subarray(0, 5).toString(), "%PDF-");

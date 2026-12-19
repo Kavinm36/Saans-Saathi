@@ -1,21 +1,12 @@
 import { createPortal } from "react-dom";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Wind,
-  FileText,
-  School,
-  HardHat,
-  Languages,
-  ChevronRight,
-  MapPin,
   Copy,
   Pencil,
   Send,
   ThumbsUp,
   ThumbsDown,
-  Car,
-  MessageCircle,
   ArrowUpRight,
   TrendingUp,
   TrendingDown,
@@ -37,18 +28,21 @@ import {
   type Answer,
   type Result,
   type Vehicle,
-  type Outlook,
   type Field,
 } from "./api";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/noto-sans-devanagari";
+import "@fontsource/mukta/400.css";
+import "@fontsource/mukta/600.css";
+import "@fontsource/tiro-devanagari-hindi/400.css";
 import "./style.css";
 
 function date(value: string, hi: boolean) {
-  return new Date(value + "T00:00:00").toLocaleDateString(
-    hi ? "hi-IN" : "en-IN",
-    { day: "numeric", month: "short", year: "numeric" },
-  );
+  return new Date(value + "T00:00:00")
+    .toLocaleDateString(hi ? "hi-IN" : "en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })
+    .replaceAll(" ", "\u00a0"); // a date never breaks across lines
 }
 
 const categories: Record<string, string> = {
@@ -74,25 +68,32 @@ function Explainer({ hi }: { hi: boolean }) {
       /* Storage may be disabled. */
     }
   }, []);
-  if (!first) return null;
+  const title = hi ? "GRAP क्या है?" : "What is GRAP?";
+  const body = hi ? (
+    <>
+      <p>GRAP दिल्ली-एनसीआर में प्रदूषण घटाने की योजना है।</p>
+      <p>लागू चरण CAQM के आदेश से तय होता है।</p>
+      <p>हर चरण में पिछले चरणों के नियम भी लागू रहते हैं।</p>
+    </>
+  ) : (
+    <>
+      <p>GRAP is Delhi-NCR’s plan to cut air pollution.</p>
+      <p>CAQM orders set the active stage.</p>
+      <p>Each stage keeps the earlier rules in force.</p>
+    </>
+  );
+  // after the first visit the note stays on the desktop notice board only (hidden below 1024px in CSS)
+  if (!first)
+    return (
+      <section className="about">
+        <h2>{title}</h2>
+        {body}
+      </section>
+    );
   return (
-    <details open className="mb-3 text-sm">
-      <summary className="cursor-pointer py-3 font-semibold">
-        {hi ? "GRAP क्या है?" : "What is GRAP?"}
-      </summary>
-      {hi ? (
-        <>
-          <p>GRAP दिल्ली-एनसीआर में प्रदूषण घटाने की योजना है।</p>
-          <p>लागू चरण CAQM के आदेश से तय होता है।</p>
-          <p>हर चरण में पिछले चरणों के नियम भी लागू रहते हैं।</p>
-        </>
-      ) : (
-        <>
-          <p>GRAP is Delhi-NCR’s plan to cut air pollution.</p>
-          <p>CAQM orders set the active stage.</p>
-          <p>Each stage keeps the earlier rules in force.</p>
-        </>
-      )}
+    <details open className="about">
+      <summary>{title}</summary>
+      {body}
     </details>
   );
 }
@@ -116,10 +117,7 @@ function Network({ hi }: { hi: boolean }) {
   }, []);
   if (online && !slow) return null;
   return (
-    <p
-      role="status"
-      className="fixed inset-x-0 top-0 z-10 bg-amber-100 p-2 text-center text-sm text-amber-950"
-    >
+    <p role="status" className="network">
       {online
         ? hi
           ? "कनेक्शन धीमा है। कृपया प्रतीक्षा करें।"
@@ -130,42 +128,33 @@ function Network({ hi }: { hi: boolean }) {
     </p>
   );
 }
-function Skyline() {
+/** "No.120017/27/GRAP/2021/CAQM-1675DT" -> "CAQM-1675 DT"; "Direction No. 104 (F. No. ...)" -> "Direction No. 104" */
+const shortRef = (no: string) =>
+  no
+    .replace(/^.*\/(?=CAQM-\d)/, "")
+    .replace(/^(CAQM-\d+)(?=[A-Z])/, "$1 ")
+    .replace(/ \(.*\)$/, "");
+function OrderRef({ no, url, hi }: { no: string; url: string; hi: boolean }) {
+  const [open, toggle] = useState(false);
   return (
-    <svg
-      className="skyline"
-      aria-hidden="true"
-      viewBox="0 0 200 140"
-      fill="currentColor"
-    >
-      <circle cx="119" cy="67" r="49" fill="#fff3cd" opacity=".84" />
-      <path
-        d="M10 127h12v-15h12V98h8v8h11V86h9v9h10v-9h18v21h32V77h15V67h9v12h14v17h15V83h12v13h13v44H10Z"
-        opacity=".17"
-      />
-      <path
-        d="M29 140v-14h9v-8h7v-9a16 16 0 0 1 13-16l3-9 3 9a16 16 0 0 1 13 16v9h9v22M154 140l7-66h-2v-3h2l2-19h-2v-3h3l2-16h-2v-3h2l2-19 2 19h2v3h-2l2 16h3v3h-2l2 19h2v3h-2l8 66"
-        opacity=".47"
-      />
-      <path
-        fillRule="evenodd"
-        d="M73 140v-6h6v-6h4V69h-4v-5h6V52h7v-6h44v6h7v12h6v5h-4v59h4v6h6v6Zm27 0h28v-36a14 19 0 0 0-28 0ZM90 57h48v3H90Z"
-      />
-      <path
-        stroke="#ffe7bc"
-        opacity=".48"
-        fill="none"
-        d="M83 72h62m-62 52h17m28 0h17M89 83h5v34h-5zm45 0h5v34h-5z"
-      />
-      <path d="M0 140q22-6 31-5t31-4l24 2v7m54 0v-4q18-7 31-5t29-8v17" />
-      <path
-        d="M35 62q4-2 9 2 1-5 8-7m-2-13q5 0 8 4 4-6 9-6m-2 18q4-1 7 2 2-5 6-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
+    <div className="order">
+      <button
+        className="ref"
+        title={no}
+        aria-expanded={open}
+        onClick={() => toggle(!open)}
+      >
+        {shortRef(no)}
+      </button>
+      <a href={url} target="_blank" rel="noreferrer" title={no}>
+        {hi ? "आदेश पढ़ें" : "Read order"} <ArrowUpRight />
+      </a>
+      {open && (
+        <span className="full" role="status">
+          {no}
+        </span>
+      )}
+    </div>
   );
 }
 function Banner({ hi }: { hi: boolean }) {
@@ -191,17 +180,12 @@ function Banner({ hi }: { hi: boolean }) {
     );
   if (!data)
     return (
-      <section
-        aria-busy="true"
-        role="status"
-        className="banner h-52 bg-slate-200 p-4"
-      >
+      <section aria-busy="true" role="status" className="banner skeleton">
         <span className="sr-only">
           {hi ? "स्थिति लोड हो रही है" : "Loading status"}
         </span>
-        {["w-1/3", "w-2/3", "w-1/2", "w-full"].map((w) => (
-          <div key={w} className={w + " mb-5 h-6 rounded bg-white/70"} />
-        ))}
+        <div />
+        <div />
       </section>
     );
   const { stage, since, order_no, order_url, latest_order_date, aqi, trend } =
@@ -217,17 +201,27 @@ function Banner({ hi }: { hi: boolean }) {
   );
   return (
     <section className={"banner stage" + stage}>
-      <div className="scene">
-        <Skyline />
+      {/* signature: the page hazes over as AQI climbs, 0 at 100 and full at 400 */}
+      {createPortal(
+        <div
+          className="haze"
+          aria-hidden="true"
+          style={{
+            opacity:
+              0.08 * Math.min(1, Math.max(0, ((aqi?.value ?? 0) - 100) / 300)),
+          }}
+        />,
+        document.body,
+      )}
+      <div className="notice">
+        <h1 className="stamp">
+          <span>GRAP {hi ? "चरण" : "Stage"}</span> <b>{roman[stage]}</b>
+        </h1>
         <div className="stage-copy">
           <p className="place">
-            <MapPin />
             Delhi-NCR {mock && <span>{hi ? "नमूना डेटा" : "Demo data"}</span>}
           </p>
-          <h1 className="font-semibold">
-            GRAP {hi ? "चरण" : "Stage"} {["", "I", "II", "III", "IV"][stage]}
-          </h1>
-          <p className="text-sm">
+          <p>
             {hi
               ? date(since, hi) +
                 " से लागू · नवीनतम आदेश " +
@@ -237,22 +231,38 @@ function Banner({ hi }: { hi: boolean }) {
                 " · latest order " +
                 date(latest_order_date, hi)}
           </p>
-          <a href={order_url} target="_blank" rel="noreferrer">
-            <FileText /> {hi ? "आदेश" : "Order"} {order_no} <ArrowUpRight />
-          </a>
+          <OrderRef no={order_no} url={order_url} hi={hi} />
         </div>
       </div>
+      <ol className="ladder" aria-label={hi ? "GRAP के चरण" : "GRAP stages"}>
+        {[1, 2, 3, 4].map((n) => (
+          <li
+            key={n}
+            data-on={n <= stage}
+            aria-current={n === stage ? "step" : undefined}
+          >
+            {roman[n]}
+            {n === stage && <small>{hi ? "आज" : "Today"}</small>}
+          </li>
+        ))}
+      </ol>
       {aqi ? (
         <div className="reading">
-          <strong className="flex items-center gap-1">
+          <strong>
             AQI <b>{aqi.value}</b> <Trend aria-label={trend} />
-            <span className="aqi" data-category={aqi.category}>
-              {hi ? (categories[aqi.category] ?? aqi.category) : aqi.category}
-            </span>
           </strong>
-          <span>
+          <span className="aqi" data-category={aqi.category}>
+            {hi ? (categories[aqi.category] ?? aqi.category) : aqi.category}
+          </span>
+          <span className="when">
             {hi ? mins + " मिनट पहले अपडेट" : "Updated " + mins + " min ago"}
           </span>
+          <div className="scale" aria-hidden="true">
+            {[50, 100, 200, 300, 400, 500].map((to) => (
+              <span key={to} data-to={to} />
+            ))}
+            <i style={{ left: Math.min(aqi.value, 500) / 5 + "%" }} />
+          </div>
         </div>
       ) : (
         <div className="reading">
@@ -273,12 +283,45 @@ function Source({ c, hi }: { c: Citation; hi: boolean }) {
       href={c.url + "#page=" + c.page}
       target="_blank"
       rel="noreferrer"
-      title={c.title}
+      title={c.order_no + " · " + c.title}
     >
-      <FileText /> {c.order_no} · {date(c.date, hi)} · {hi ? "पृ." : "p."}{" "}
-      {c.page}
-      <ArrowUpRight />
+      {shortRef(c.order_no)} · {date(c.date, hi)} · {hi ? "पृ." : "p."}
+      {c.page} <ArrowUpRight />
     </a>
+  );
+}
+
+const ruleText = /\s*(Rule text|नियम का मूल पाठ \(अंग्रेज़ी\)):\s*$/;
+/**
+ * The backend keeps a quote of 20+ characters only when it is word for word in the order
+ * (backend/src/ask/postcheck.py), so those spans, and nothing else, are set as excerpts.
+ */
+function Excerpt({ a, hi }: { a: Answer; hi: boolean }) {
+  const parts = a.answer
+    // like pairs with like: a clause in "..." may hold its own “Hybrid”. Two groups, so every third part is prose.
+    .split(/"([^"]{20,})"|“([^”]{20,})”/)
+    .map((text = "", i) => ({
+      text: text.replace(/\s*•\s*/g, "\n• ").trim(), // the order's bullets, one per line
+      quote: i % 3 > 0,
+    }))
+    .filter((p) => /[\p{L}\p{N}]/u.test(p.text));
+  // the citation is the footnote of the last quote; with no quote it closes the answer
+  const last = parts.map((p) => p.quote).lastIndexOf(true);
+  const sources = a.citations.map((c, i) => <Source key={i} c={c} hi={hi} />);
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {p.quote ? (
+            <blockquote lang="en">“{p.text}”</blockquote>
+          ) : (
+            <p>{p.text.replace(ruleText, "")}</p>
+          )}
+          {i === last && sources}
+        </Fragment>
+      ))}
+      {last < 0 && sources}
+    </>
   );
 }
 
@@ -308,14 +351,14 @@ function Reply({ a, question }: Turn) {
   };
   return (
     <article lang={a.lang} data-mode={a.mode} data-answer-id={a.answer_id}>
-      <strong className={"badge " + a.mode}>{labels[a.mode]}</strong>
-      <p className="mt-2">{a.citations.length ? a.answer : labels.declined}</p>
-      {a.citations.map((c, i) => (
-        <Source key={i} c={c} hi={hi} />
-      ))}
-
-      <div className="feedback flex items-center gap-1 text-sm">
-        <span className="mr-auto" role="status">
+      <strong className="badge">{labels[a.mode]}</strong>
+      {a.citations.length ? (
+        <Excerpt a={a} hi={hi} />
+      ) : (
+        <p>{labels.declined}</p>
+      )}
+      <div className="feedback">
+        <span role="status">
           {failed
             ? hi
               ? "फिर कोशिश करें"
@@ -369,10 +412,20 @@ function Verdict({
   }[r.verdict];
 
   const c = r.citation;
-  const { head, quote, tail } = layout(r, hi);
+  const { reason, quote, tail } = layout(r, hi);
   const advisories = r.advisories.map((a) => (hi ? a.text_hi : a.text_en));
   const explanation = romanize(hi ? r.explanation_hi : r.explanation);
   const from = roman[Number(r.rule_id.match(/^S([1-4])/)?.[1])];
+  const rule = from && (
+    <details className="more">
+      <summary>{hi ? "नियम विवरण" : "Rule details"}</summary>
+      <p>
+        {hi
+          ? `नियम ${r.rule_id} · चरण ${from} से लागू`
+          : `Rule ${r.rule_id} · applies from Stage ${from}`}
+      </p>
+    </details>
+  );
   async function share() {
     const prefix = mock ? (hi ? "नमूना · " : "Demo · ") : "";
     const text = [
@@ -391,22 +444,27 @@ function Verdict({
   }
   return (
     <article data-verdict={r.verdict} className={r.verdict + " result"}>
-      <h2 className="flex gap-2 items-center">
-        <Icon />
-        {label}
-      </h2>
-      <p>
+      <p className="issued">
         GRAP {hi ? "चरण" : "Stage"} {roman[r.stage]}
       </p>
-      <div className="explanation">
-        {head.map((s, n) => (
-          <p key={"h" + n}>{s}</p>
-        ))}
-        {quote && <blockquote lang="en">“{quote}”</blockquote>}
-        {tail.map((s, n) => (
-          <p key={"t" + n}>{s}</p>
-        ))}
-      </div>
+      <h2>
+        <Icon />
+        {r.verdict === "check_exemptions" ? (hi ? "जाँचें" : "CHECK") : label}
+      </h2>
+      <p className="reason">{reason}</p>
+      {quote ? (
+        <details className="more">
+          <summary>{hi ? "नियम पढ़ें" : "Read the rule"}</summary>
+          <blockquote lang="en">“{quote}”</blockquote>
+          {tail.map((s, n) => (
+            <p key={n}>{s}</p>
+          ))}
+          {rule}
+        </details>
+      ) : (
+        rule
+      )}
+      {r.outlook.length > 0 && <Rises r={r} hi={hi} />}
       {advisories.length > 0 && (
         <details className="more">
           <summary>
@@ -420,18 +478,7 @@ function Verdict({
         </details>
       )}
       <Source c={r.citation} hi={hi} />
-      {from && (
-        <details className="more">
-          <summary>{hi ? "नियम विवरण" : "Rule details"}</summary>
-          <p>
-            {hi
-              ? `नियम ${r.rule_id} · चरण ${from} से लागू`
-              : `Rule ${r.rule_id} · applies from Stage ${from}`}
-          </p>
-        </details>
-      )}
-      {r.outlook.length > 0 && <Rises outlook={r.outlook} hi={hi} />}
-      <button onClick={share} className="mt-2 w-full bg-white">
+      <button onClick={share} className="share">
         <Copy />
         {copied === "ok"
           ? hi
@@ -457,23 +504,40 @@ const romanize = (text: string) =>
     /(Stage|चरण) ([1-4])(?!\d)/g,
     (_, word, n) => word + " " + roman[n],
   );
-/** Split an explanation into lead, quoted clause and the clause's own sentences (exemption, conditions). */
+/**
+ * Split an explanation into a one-line reason, the quoted clause and the clause's own sentences.
+ * Backend order (backend/src/vehicle/app.py): "<verdict>. [rewording] [Exemption: ...] Rule text: “clause” [conditions]"
+ * or, for a later stage, "<verdict>. If Stage N is invoked: “clause” [rewording] [Exemption: ...]".
+ */
 function layout(r: Result, hi: boolean) {
   const [lead, quote = "", rest = ""] = (
     hi ? r.explanation_hi : r.explanation
   ).split(/“([^”]+)”/);
+  if (!quote) return { reason: romanize(lead.trim()), quote, tail: [] };
+  const intro = lead.replace(ruleText, "").trim();
+  const later = intro.endsWith(":");
+  const reason = later
+    ? intro
+    : (intro.match(/^.+?[.।](?=\s|$)/)?.[0] ?? intro);
+  // the English rewording only repeats the English quote; the Hindi one translates it, so it stays
+  const before = intro.slice(reason.length);
+  const from = (text: string) => {
+    const at = text.indexOf("Exemption:");
+    return at < 0 ? "" : text.slice(at);
+  };
+  const notes = hi
+    ? before + " " + rest
+    : from(before) + " " + ((later && from(rest)) || rest);
   // the clause is English in both languages, so decide repetition from the English exemption
   const exemption = r.explanation.match(/Exemption: (.+?\.)(?=\s|$)/)?.[1];
   const repeated = !!exemption && quote.includes(exemption);
-  const sentences = (quote ? rest : lead)
-    .split(/(?<=[.।])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
   return {
-    head: quote ? [romanize(lead.trim())] : [],
+    reason: romanize(reason),
     quote,
-    tail: sentences
-      .filter((s) => !(repeated && /^(Exemption:|छूट:)/.test(s)))
+    tail: notes
+      .split(/(?<=[.।])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s && !(repeated && /^(Exemption:|छूट:)/.test(s)))
       .map(romanize),
   };
 }
@@ -482,33 +546,43 @@ const verdictIcon = {
   not_allowed: Ban,
   check_exemptions: TriangleAlert,
 };
-function Rises({ outlook, hi }: { outlook: Outlook[]; hi: boolean }) {
+function Rises({ r, hi }: { r: Result; hi: boolean }) {
   const word = {
     allowed: hi ? "अनुमति" : "Allowed",
     not_allowed: hi ? "अनुमति नहीं" : "Not allowed",
     check_exemptions: hi ? "जाँचें" : "Check",
   };
+  const step = (stage: number, verdict: Result["verdict"]) => {
+    const Icon = verdictIcon[verdict];
+    return (
+      <>
+        <span>
+          {hi ? "चरण" : "Stage"} {roman[stage]}
+        </span>
+        <b>
+          <Icon /> {word[verdict]}
+        </b>
+      </>
+    );
+  };
   return (
-    <div className="rises">
+    <div className={"rises stage" + r.stage}>
       <h3>{hi ? "GRAP बढ़ने पर" : "If GRAP rises"}</h3>
-      <ul>
-        {outlook.map((o) => {
-          const Icon = verdictIcon[o.verdict];
-          const body = (
-            <>
-              <Icon />
-              <span>
-                {hi ? "चरण" : "Stage"} {roman[o.stage]}
-              </span>
-              <b>{word[o.verdict]}</b>
-            </>
-          );
+      <ul className="ladder">
+        <li data-on="true" aria-current="step">
+          <span className="chip">
+            {step(r.stage, r.verdict)}
+            <small>{hi ? "आज" : "Today"}</small>
+          </span>
+        </li>
+        {r.outlook.map((o) => {
+          const body = step(o.stage, o.verdict);
           // only a restriction needs its page; "allowed" has no clause to point at
           return (
             <li key={o.stage}>
               {o.verdict === "not_allowed" ? (
                 <a
-                  className={"chip " + o.verdict}
+                  className="chip"
                   data-outlook={o.verdict}
                   data-page={o.citation.page}
                   href={o.citation.url + "#page=" + o.citation.page}
@@ -518,11 +592,12 @@ function Rises({ outlook, hi }: { outlook: Outlook[]; hi: boolean }) {
                 >
                   {body}
                   <small>
-                    {hi ? "पृ." : "p."} {o.citation.page}
+                    {hi ? "पृ." : "p."}
+                    {o.citation.page} <ArrowUpRight />
                   </small>
                 </a>
               ) : (
-                <span className={"chip " + o.verdict} data-outlook={o.verdict}>
+                <span className="chip" data-outlook={o.verdict}>
                   {body}
                 </span>
               )}
@@ -533,7 +608,6 @@ function Rises({ outlook, hi }: { outlook: Outlook[]; hi: boolean }) {
     </div>
   );
 }
-const topics = [Car, School, HardHat, Languages];
 const questions = [
   "Can I drive my BS-IV diesel car today?",
   "Are schools online?",
@@ -569,33 +643,28 @@ function Chat({ hi, active }: { hi: boolean; active: boolean }) {
     }
   }
   const chips = (
-    <div className="questions">
-      {questions.map((q, i) => {
-        const Topic = topics[i];
-        return (
+    <ol className="questions">
+      {questions.map((q, i) => (
+        <li key={q}>
           <button
             className="suggestion"
             lang={i === 3 ? "hi" : "en"}
-            key={q}
             disabled={!!pending}
             onClick={() => send(q)}
           >
-            <Topic />
-            <span>{q}</span>
-            <ChevronRight />
+            <span aria-hidden="true">{"0" + (i + 1)}</span>
+            {q}
           </button>
-        );
-      })}
-    </div>
+        </li>
+      ))}
+    </ol>
   );
   const placeholder = hi ? "GRAP के बारे में पूछें" : "Ask about GRAP rules";
   return (
     <>
       {!started && (
         <>
-          <h2 className="my-3">
-            {hi ? "आज क्या अनुमति है?" : "What’s allowed today?"}
-          </h2>
+          <h2>{hi ? "आज क्या अनुमति है?" : "What’s allowed today?"}</h2>
           {chips}
         </>
       )}{" "}
@@ -611,10 +680,10 @@ function Chat({ hi, active }: { hi: boolean; active: boolean }) {
         {pending && (
           <>
             <p className="bubble">{pending}</p>
-            <article role="status">
+            <article role="status" className="pending">
               {hi ? "आदेश देख रहे हैं…" : "Checking the order…"}
-              <div className="mt-3 h-3 rounded bg-slate-100" />
-              <div className="mt-2 h-3 w-2/3 rounded bg-slate-100" />
+              <div />
+              <div />
             </article>
           </>
         )}
@@ -635,7 +704,7 @@ function Chat({ hi, active }: { hi: boolean; active: boolean }) {
             {started && (
               <>
                 <button
-                  className="text-sm text-[#075e55]"
+                  className="toggle"
                   aria-expanded={expanded}
                   onClick={() => expand(!expanded)}
                 >
@@ -649,14 +718,12 @@ function Chat({ hi, active }: { hi: boolean; active: boolean }) {
               </>
             )}
             <form
-              className="flex gap-2 rounded-2xl border border-[#adc4c2] bg-white p-1"
               onSubmit={(e) => {
                 e.preventDefault();
                 send(input.trim());
               }}
             >
               <input
-                className="min-w-0 flex-1 rounded-xl px-3"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 aria-label={placeholder}
@@ -812,9 +879,9 @@ function VehicleCheck({ hi }: { hi: boolean }) {
     const summary = details.join(" · ");
     return (
       <section aria-live="polite">
-        <div className="flex items-center gap-3">
-          <p className="flex-1 font-medium">{summary}</p>
-          <button className="text-[#075e55]" onClick={() => show(undefined)}>
+        <div className="holder">
+          <p>{summary}</p>
+          <button onClick={() => show(undefined)}>
             <Pencil />
             {hi ? "बदलें" : "Edit"}
           </button>
@@ -835,8 +902,7 @@ function VehicleCheck({ hi }: { hi: boolean }) {
           <label
             key={k}
             className={
-              "text-sm font-medium " +
-              (k === "vehicle_type" || k === "district" ? "col-span-2" : "")
+              k === "vehicle_type" || k === "district" ? "col-span-2" : ""
             }
           >
             {fields[k].label[i]}
@@ -860,7 +926,7 @@ function VehicleCheck({ hi }: { hi: boolean }) {
         ))}
         {v.vehicle_type === "goods" &&
           truckKeys.map((k) => (
-            <label key={k} className="text-sm font-medium">
+            <label key={k}>
               {truck[k].label[i]}
               <select
                 name={k}
@@ -898,7 +964,6 @@ function VehicleCheck({ hi }: { hi: boolean }) {
           </p>
         )}
         <button className="primary col-span-2 min-h-12">
-          <Car />
           {busy
             ? hi
               ? "जाँच जारी है…"
@@ -927,15 +992,10 @@ function App() {
   }, [lang]);
   return (
     <main className="shell">
-      <header className="flex items-center justify-between py-3">
-        <div className="flex gap-2 items-center">
-          <Wind className="logo" />
-          <div className="leading-tight">
-            <strong className="text-xl">Saans Saathi</strong>
-            <div className="text-sm" lang="hi">
-              साँस साथी
-            </div>
-          </div>
+      <header>
+        <div className="masthead">
+          <strong>Saans Saathi</strong>
+          <span lang="hi">साँस साथी</span>
         </div>
         <div className="languages">
           {(["en", "hi"] as const).map((l) => (
@@ -953,26 +1013,24 @@ function App() {
       <Network hi={hi} />
       <aside>
         <Banner hi={hi} />
+        <Explainer hi={hi} />
       </aside>
       <div className="workspace">
-        <nav className="grid grid-cols-[2fr_3fr]">
+        <nav>
           <button aria-pressed={!vehicle} onClick={() => select(false)}>
-            <MessageCircle />
             {hi ? "पूछें" : "Ask"}
           </button>
           <button aria-pressed={vehicle} onClick={() => select(true)}>
-            <Car />
             {hi ? "वाहन जाँचें" : "Check my vehicle"}
           </button>
         </nav>
         <div hidden={vehicle}>
-          <Explainer hi={hi} />
           <Chat hi={hi} active={!vehicle} />
         </div>
         <div hidden={!vehicle}>
           <VehicleCheck hi={hi} />
         </div>
-        <footer className="text-center text-xs">
+        <footer>
           {hi ? "यह कानूनी सलाह नहीं है। आधिकारिक CAQM आदेश मान्य हैं।" : disclaimer}
         </footer>
       </div>
