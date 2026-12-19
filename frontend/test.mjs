@@ -1,4 +1,4 @@
-/* global process, console, document, navigator, window */
+/* global process, console, document, navigator, window, getComputedStyle */
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -311,7 +311,7 @@ try {
     },
     "allowed",
     ["not_allowed@24", "not_allowed@24"],
-    "Allowed today (Stage II). If Stage III is invoked:",
+    "Allowed today (Stage II). Not allowed if Stage III is invoked.",
     "Rule S3-VEH-02 · applies from Stage III",
     null,
   );
@@ -326,6 +326,12 @@ try {
     "advisories start collapsed",
   );
   await shot("allowed");
+  await click("हिं");
+  assert.equal(
+    await page.locator("[data-verdict] .reason").innerText(),
+    "आज अनुमति है (चरण II)। चरण III लागू होने पर अनुमति नहीं होगी।",
+  );
+  await click("EN");
   await click("Edit");
   // b) BS-VI diesel car: allowed at every stage, no rule to show
   await run(
@@ -357,7 +363,7 @@ try {
     { goods_class: "HGV", registered_in: "outside" },
     "allowed",
     ["allowed", "not_allowed@27"],
-    "If Stage IV is invoked",
+    "Allowed today (Stage II). Not allowed if Stage IV is invoked.",
     "Rule S4-VEH-01A · applies from Stage IV",
     "vehicle-outlook",
   );
@@ -460,6 +466,82 @@ try {
   assert.ok(stage.x + stage.width < tabs.x && Math.abs(tabs.x - input.x) < 2);
   await shot("desktop");
   console.log("1280px | separate stage panel and aligned composer passed");
+  for (const row of await page.locator(".suggestion").all()) {
+    const { height } = await row.boundingBox();
+    assert.ok(height >= 60 && height <= 68, "question row " + height);
+  }
+  const gap = async () => {
+    const footer = await page.locator("footer").boundingBox();
+    const form = await page.locator("#dock form").boundingBox();
+    assert.ok(form.y + form.height <= 844, "composer off screen");
+    return form.y - footer.y - footer.height;
+  };
+  const space = await gap();
+  assert.ok(space >= 0 && space <= 40, "gap above composer " + space);
+  console.log(
+    "1280px | 64px question rows, composer " + space + "px below content",
+  );
+
+  // a long clause is clamped to 6 lines with its full text in the page; a short one has no toggle
+  const long = "Stop entry of trucks into Delhi. ".repeat(30).trim();
+  const askFixture = async (text, question) => {
+    await page.evaluate((t) => (window.__answerFixture = t), text);
+    await page.getByRole("textbox").fill(question);
+    await page.getByRole("textbox").press("Enter");
+    await page.locator("[data-mode]").last().locator("blockquote").waitFor();
+    await page.waitForTimeout(600);
+    return page.locator("[data-mode]").last();
+  };
+  for (const [width, question, show, less] of [
+    [1280, "trucks?", "Show full clause", "Show less"],
+    [390, "ट्रक?", "पूरा खंड देखें", "कम दिखाएँ"],
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    const reply = await askFixture(`Rule: “${long}”`, question);
+    const quote = reply.locator("blockquote");
+    const height = async () => (await quote.boundingBox()).height;
+    const lines = await quote.evaluate(
+      (el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+    );
+    assert.equal(Math.round(lines), 6);
+    assert.equal(await quote.innerText(), "“" + long + "”");
+    const clamped = await height();
+    await reply.getByRole("button", { name: show }).click();
+    assert.ok((await height()) > clamped);
+    await reply.getByRole("button", { name: less }).click();
+    assert.equal(await height(), clamped);
+    await shot("clause-" + width);
+    await gap();
+  }
+  const short = await askFixture(
+    "Rule: “Parking fees may be higher.”",
+    "fees?",
+  );
+  assert.equal(await short.locator(".unfold").count(), 0);
+  console.log(
+    "1280px, 390px | long clause: 6 lines, toggle (en, hi), full text in page",
+  );
+
+  // a reading older than 2 h shows the CPCB time in IST, whatever the device's time zone
+  const abroad = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    timezoneId: "America/New_York",
+  });
+  await abroad.clock.install({ time: new Date("2026-12-19T02:12:00+05:30") });
+  await abroad.goto(url || server.resolvedUrls.local[0]);
+  await abroad.clock.runFor(1000);
+  const when = abroad.locator(".when");
+  assert.match(await when.innerText(), /^Updated 1[12] min ago$/);
+  await abroad.clock.fastForward("03:00:00");
+  await abroad.getByText("Data from CPCB as of").waitFor();
+  const stale = [await when.innerText()];
+  await abroad.getByText("हिं", { exact: true }).click();
+  stale.push(await when.innerText());
+  assert.match(stale[0], /^Data from CPCB as of 19\sDec,\s2:00\sam\sIST$/);
+  assert.match(stale[1], /^CPCB का डेटा: 19\sदिस.*2:00.*IST$/);
+  await abroad.screenshot({ path: ".screenshots/stale-aqi.png" });
+  await abroad.close();
+  console.log("Stale AQI label: " + stale.join(" | "));
   assert.deepEqual(errors, []);
   console.log(
     "390px | no console errors across chat, vehicle and desktop views",

@@ -47,6 +47,14 @@ try {
       .locator(".reading")
       .getByText(String(aqi.value), { exact: true })
       .waitFor();
+    // older than 2 h: the label gives the feed's own time, never a fresh-looking one
+    const when = await page.locator(".when").innerText();
+    const age = (Date.now() - Date.parse(aqi.updated_at)) / 60000;
+    assert.match(
+      when,
+      age >= 121 ? /^Data from CPCB as of .+IST$/ : /^(Updated|Data from CPCB)/,
+    );
+    console.log(`${width}x844 | AQI updated_at ${aqi.updated_at} | "${when}"`);
     assert.equal(await page.getByText("Demo data", { exact: true }).count(), 0);
     await page.evaluate(() => document.fonts.ready);
     if (width === 390) await shot("home");
@@ -131,6 +139,12 @@ try {
     assert.ok(result.citation?.url && result.outlook.length);
     await page.locator("[data-verdict=allowed] h2").waitFor();
     await page.locator("[data-verdict=allowed] h2").scrollIntoViewIfNeeded();
+    const reason = await page.locator("[data-verdict] .reason").innerText();
+    assert.match(
+      reason,
+      /^Allowed today \(Stage I+\)\. Not allowed if Stage I[IV]+ is invoked\.$/,
+    );
+    console.log(`${width}x844 | vehicle slip: "${reason}"`);
     if (width === 390) await shot("vehicle-allowed");
     const outlook = page.locator("[data-outlook]").last();
     await outlook.waitFor();

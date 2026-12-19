@@ -45,6 +45,19 @@ function date(value: string, hi: boolean) {
     .replaceAll(" ", "\u00a0"); // a date never breaks across lines
 }
 
+/** Delhi time on every device, so a stale reading cannot look fresh in another time zone. */
+function clock(value: string, hi: boolean) {
+  return (
+    new Date(value).toLocaleString(hi ? "hi-IN" : "en-IN", {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "Asia/Kolkata",
+    }) + " IST"
+  ).replace(/\s/g, "\u00a0");
+}
+
 const categories: Record<string, string> = {
   Good: "अच्छा",
   Satisfactory: "संतोषजनक",
@@ -157,6 +170,7 @@ function OrderRef({ no, url, hi }: { no: string; url: string; hi: boolean }) {
     </div>
   );
 }
+const STALE_MINUTES = 120;
 function Banner({ hi }: { hi: boolean }) {
   const [data, set] = useState<Status>();
   const [error, fail] = useState(false);
@@ -255,7 +269,12 @@ function Banner({ hi }: { hi: boolean }) {
             {hi ? (categories[aqi.category] ?? aqi.category) : aqi.category}
           </span>
           <span className="when">
-            {hi ? mins + " मिनट पहले अपडेट" : "Updated " + mins + " min ago"}
+            {mins > STALE_MINUTES
+              ? (hi ? "CPCB का डेटा: " : "Data from CPCB as of ") +
+                clock(aqi.updated_at, hi)
+              : hi
+                ? mins + " मिनट पहले अपडेट"
+                : "Updated " + mins + " min ago"}
           </span>
           <div className="scale" aria-hidden="true">
             {[50, 100, 200, 300, 400, 500].map((to) => (
@@ -313,7 +332,7 @@ function Excerpt({ a, hi }: { a: Answer; hi: boolean }) {
       {parts.map((p, i) => (
         <Fragment key={i}>
           {p.quote ? (
-            <blockquote lang="en">“{p.text}”</blockquote>
+            <Clause text={p.text} hi={hi} />
           ) : (
             <p>{p.text.replace(ruleText, "")}</p>
           )}
@@ -321,6 +340,45 @@ function Excerpt({ a, hi }: { a: Answer; hi: boolean }) {
         </Fragment>
       ))}
       {last < 0 && sources}
+    </>
+  );
+}
+
+/** A clause over 6 lines is clamped in CSS only: the full text is always in the page. */
+function Clause({ text, hi }: { text: string; hi: boolean }) {
+  const ref = useRef<HTMLQuoteElement>(null);
+  const [long, setLong] = useState(false);
+  const [open, toggle] = useState(false);
+  useEffect(() => {
+    if (open) return;
+    const el = ref.current!;
+    // also fires when a hidden tab is shown or the window is resized
+    const observer = new ResizeObserver(() =>
+      setLong(el.scrollHeight > el.clientHeight + 1),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [open]);
+  return (
+    <>
+      <blockquote ref={ref} lang="en" className={open ? "" : "clamp"}>
+        “{text}”
+      </blockquote>
+      {long && (
+        <button
+          className="toggle unfold"
+          aria-expanded={open}
+          onClick={() => toggle(!open)}
+        >
+          {open
+            ? hi
+              ? "कम दिखाएँ"
+              : "Show less"
+            : hi
+              ? "पूरा खंड देखें"
+              : "Show full clause"}
+        </button>
+      )}
     </>
   );
 }
@@ -516,8 +574,11 @@ function layout(r: Result, hi: boolean) {
   if (!quote) return { reason: romanize(lead.trim()), quote, tail: [] };
   const intro = lead.replace(ruleText, "").trim();
   const later = intro.endsWith(":");
+  // `later` is only ever a ban, so the lead-in to the folded clause becomes a whole sentence
   const reason = later
     ? intro
+        .replace(/If (Stage \d) is invoked:$/, "Not allowed if $1 is invoked.")
+        .replace(/यदि (चरण \d) लागू होता है:$/, "$1 लागू होने पर अनुमति नहीं होगी।")
     : (intro.match(/^.+?[.।](?=\s|$)/)?.[0] ?? intro);
   // the English rewording only repeats the English quote; the Hindi one translates it, so it stays
   const before = intro.slice(reason.length);

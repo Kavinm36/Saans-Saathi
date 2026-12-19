@@ -457,12 +457,23 @@ article > blockquote {
   font-size: 14px;
   letter-spacing: 0;
 }
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.unfold {
+  justify-self: start;
+  margin-top: -8px;
+}
 .source {
   justify-self: start;
   justify-content: start;
   text-align: left;
 }
-blockquote + .source {
+blockquote + .source,
+.unfold + .source {
   margin-block: -8px -4px;
 }
 .feedback {
@@ -712,8 +723,11 @@ footer {
     grid-template-columns: 368px minmax(0, 1fr);
     column-gap: 64px;
   }
+  /* the composer follows the content; a long chat still scrolls above it */
+  #root {
+    flex: 0 1 auto;
+  }
   .shell {
-    min-height: 100%;
     grid-template-rows: auto 1fr;
   }
   header {
@@ -772,7 +786,7 @@ footer {
     border-block: 1px solid var(--rule);
   }
   .workspace .suggestion {
-    min-height: 96px;
+    min-height: 64px;
     font-family: var(--serif);
     font-size: 20px;
   }

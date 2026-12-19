@@ -142,6 +142,8 @@ function mockAnswerId() {
 export async function ask(question: string): Promise<Answer> {
   if (!mock) return request("/ask", { question, lang: "auto" });
   await delay();
+  // test-only, like __vehicleFixture: test.mjs sets an answer with a long clause
+  const fixture = (window as { __answerFixture?: string }).__answerFixture;
   const hi = /[\u0900-\u097f]/.test(question);
   const reply = (mode: Answer["mode"], en: string, hindi: string): Answer => ({
     mode,
@@ -152,6 +154,7 @@ export async function ask(question: string): Promise<Answer> {
     stage,
     disclaimer,
   });
+  if (fixture) return reply("rag", fixture, fixture);
   if (!/bengaluru|mumbai|बेंगलुरु/i.test(question)) {
     if (/construction|निर्माण/i.test(question))
       return reply(
