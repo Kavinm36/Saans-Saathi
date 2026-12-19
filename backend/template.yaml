@@ -116,7 +116,7 @@ Resources:
         Hourly:
           Type: ScheduleV2
           Properties:
-            ScheduleExpression: rate(1 hour)
+            ScheduleExpression: rate(15 minutes)  # the feed reloads hourly, at no fixed minute for Delhi
 
   GrapStateTable:
     Type: AWS::DynamoDB::Table

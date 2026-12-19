@@ -37,7 +37,7 @@ asking about school, plus a contractor asking about construction.
 - Amazon Textract: OCR for the scanned CAQM orders (their text layer is garbage)
 - S3: original PDFs (source of truth, citation links) + cleaned corpus for the KB
 - DynamoDB tables: grap_state, aqi_readings, feedback
-- EventBridge Scheduler: hourly AQI ingest Lambda (data.gov.in CPCB real-time AQI API)
+- EventBridge Scheduler: AQI ingest Lambda every 15 minutes (data.gov.in CPCB real-time AQI API)
 - CloudWatch: logs (shown in the demo video)
 - NEVER use OpenSearch Serverless (hourly cost). Set a $10 AWS budget alert.
 
@@ -49,7 +49,7 @@ backend/
   src/ask/app.py           # POST /ask
   src/vehicle/app.py       # POST /vehicle-check  (rules engine)
   src/status/app.py        # GET  /status
-  src/aqi_ingest/app.py    # scheduled hourly
+  src/aqi_ingest/app.py    # scheduled every 15 minutes
   tests/
 data/
   raw/                     # original PDFs (same as docs/sources pdfs)

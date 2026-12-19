@@ -1,4 +1,4 @@
-"""Hourly: Delhi city AQI from the CPCB feed on data.gov.in into aqi_readings.
+"""Every 15 minutes: Delhi city AQI from the CPCB feed on data.gov.in into aqi_readings.
 
 A failed fetch raises and writes nothing, so /status keeps the last good reading. The scheduler invokes
 this Lambda asynchronously, and Lambda retries a failed asynchronous run twice. A feed that answers but
