@@ -21,6 +21,12 @@ def rows(station: str, **values: str) -> list[dict]:
 GOOD = rows("A", PM25="315", PM10="211", CO="45", SO2="NA") + rows("B", PM10="193", CO="83", NO2="63")
 
 
+def city(count: int) -> list[dict]:
+    """`count` valid stations, alternating AQI 315 and 193 (mean 254 when even)."""
+    return [row for i in range(count)
+            for row in rows(f"S{i}", PM25="315" if i % 2 == 0 else "193", PM10="150", CO="45")]
+
+
 @pytest.fixture
 def store(monkeypatch):
     """In-memory aqi_readings behind the real handlers."""
@@ -46,8 +52,7 @@ def test_reading_is_mean_of_station_maxima():
 def test_station_needs_three_pollutants_and_a_pm_value():
     weak = rows("two only", PM25="400", CO="10") + rows("no PM", CO="90", NO2="90", SO2="90")
     assert ingest.reading(GOOD + weak)["station_count"] == 2
-    with pytest.raises(ValueError):
-        ingest.reading(weak)
+    assert ingest.reading(weak) is None
 
 
 @pytest.mark.parametrize("value, name", [(50, "Good"), (51, "Satisfactory"), (200, "Moderate"), (300, "Poor"),
@@ -69,11 +74,11 @@ def test_fetch_sends_a_user_agent(monkeypatch):
 
 
 def test_failed_fetch_keeps_last_good_reading(store, monkeypatch):
-    monkeypatch.setattr(ingest, "fetch", lambda: GOOD)
+    monkeypatch.setattr(ingest, "fetch", lambda: city(20))
     assert ingest.lambda_handler({}, None)["written"] == 1
     before = get_status()["aqi"]
     assert before == {"value": 254, "category": "Poor", "updated_at": "2026-12-18T01:00:00+05:30",
-                      "station_count": 2}
+                      "station_count": 20}
 
     monkeypatch.setattr(ingest, "fetch", MagicMock(side_effect=TimeoutError("data.gov.in down")))
     with pytest.raises(TimeoutError):
@@ -81,16 +86,18 @@ def test_failed_fetch_keeps_last_good_reading(store, monkeypatch):
     assert get_status()["aqi"] == before
 
 
-def test_feed_without_delhi_rows_is_a_soft_skip(store, monkeypatch, caplog):
-    monkeypatch.setattr(ingest, "fetch", lambda: GOOD)
-    ingest.lambda_handler({}, None)
+@pytest.mark.parametrize("records, stations", [([], 0), (city(19), 19), (rows("dead", PM25="NA", CO="NA"), 0)])
+def test_too_few_valid_stations_is_a_soft_skip(store, monkeypatch, caplog, records, stations):
+    monkeypatch.setattr(ingest, "fetch", lambda: city(20))
+    assert ingest.lambda_handler({}, None)["written"] == 1  # 20 is enough
     before = get_status()["aqi"]
 
     caplog.clear()
-    monkeypatch.setattr(ingest, "fetch", lambda: [])
-    assert ingest.lambda_handler({}, None) == {"written": 0, "records": 0}  # no raise, so Lambda does not retry
-    warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
-    assert len(warnings) == 1 and json.loads(warnings[0])["records"] == 0
+    monkeypatch.setattr(ingest, "fetch", lambda: records)
+    skipped = {"written": 0, "records": len(records), "stations": stations}
+    assert ingest.lambda_handler({}, None) == skipped  # no raise, so Lambda does not retry
+    warnings = [json.loads(r.getMessage()) for r in caplog.records if r.levelname == "WARNING"]
+    assert [(w["records"], w["stations"]) for w in warnings] == [(len(records), stations)]
     assert get_status()["aqi"] == before
 
 

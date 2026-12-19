@@ -2,7 +2,8 @@
 
 A failed fetch raises and writes nothing, so /status keeps the last good reading. The scheduler invokes
 this Lambda asynchronously, and Lambda retries a failed asynchronous run twice. A feed that answers but
-has no Delhi rows is an upstream gap, not a failure: it is logged as a warning and not retried.
+has fewer than MIN_STATIONS valid Delhi stations (none, or still loading) is an upstream gap, not a failure:
+it is logged as a warning and not retried.
 """
 import json
 import logging
@@ -19,6 +20,7 @@ log = logging.getLogger()
 log.setLevel(logging.INFO)
 
 CITY = "Delhi"
+MIN_STATIONS = 20  # a full feed has about 59; fewer would skew the city mean
 URL = "https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69?"
 BANDS = ((50, "Good"), (100, "Satisfactory"), (200, "Moderate"), (300, "Poor"), (400, "Very Poor"))
 
@@ -37,10 +39,11 @@ def category(value: int) -> str:
     return next((name for top, name in BANDS if value <= top), "Severe")
 
 
-def reading(records: list[dict[str, str]]) -> dict[str, Any]:
+def reading(records: list[dict[str, str]]) -> dict[str, Any] | None:
     """City AQI = mean of station AQIs. The feed gives sub-indices, so a station's AQI is its highest one.
 
     CPCB rule: a station counts only with 3 or more pollutants, one of them PM2.5 or PM10.
+    None if no station counts.
     """
     stations: dict[str, dict[str, int]] = {}
     for r in records:
@@ -48,7 +51,7 @@ def reading(records: list[dict[str, str]]) -> dict[str, Any]:
             stations.setdefault(r["station"], {})[r["pollutant_id"]] = int(r["avg_value"])
     values = [max(s.values()) for s in stations.values() if len(s) >= 3 and s.keys() & {"PM2.5", "PM10"}]
     if not values:
-        raise ValueError(f"no valid station in {len(records)} records")
+        return None
     value = round(sum(values) / len(values))
     updated = max(datetime.strptime(r["last_update"], "%d-%m-%Y %H:%M:%S") for r in records)
     return {"city": CITY, "ts": updated.isoformat() + "+05:30", "value": value,
@@ -57,10 +60,12 @@ def reading(records: list[dict[str, str]]) -> dict[str, Any]:
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     records = fetch()
-    if not records:
-        log.warning(json.dumps({"skipped": "no records in the feed", "city": CITY, "records": len(records)}))
-        return {"written": 0, "records": 0}
     item = reading(records)
+    stations = item["station_count"] if item else 0
+    if stations < MIN_STATIONS:
+        log.warning(json.dumps({"skipped": f"fewer than {MIN_STATIONS} valid stations", "city": CITY,
+                                "records": len(records), "stations": stations}))
+        return {"written": 0, "records": len(records), "stations": stations}
     table("AQI_TABLE").put_item(Item=item)  # same feed hour = same key, so a re-run is harmless
     log.info(json.dumps(item))
     return {"written": 1, "item": item}
