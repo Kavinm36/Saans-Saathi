@@ -1,7 +1,8 @@
 """Hourly: Delhi city AQI from the CPCB feed on data.gov.in into aqi_readings.
 
 A failed fetch raises and writes nothing, so /status keeps the last good reading. The scheduler invokes
-this Lambda asynchronously, and Lambda retries a failed asynchronous run twice.
+this Lambda asynchronously, and Lambda retries a failed asynchronous run twice. A feed that answers but
+has no Delhi rows is an upstream gap, not a failure: it is logged as a warning and not retried.
 """
 import json
 import logging
@@ -55,7 +56,11 @@ def reading(records: list[dict[str, str]]) -> dict[str, Any]:
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    item = reading(fetch())
+    records = fetch()
+    if not records:
+        log.warning(json.dumps({"skipped": "no records in the feed", "city": CITY, "records": len(records)}))
+        return {"written": 0, "records": 0}
+    item = reading(records)
     table("AQI_TABLE").put_item(Item=item)  # same feed hour = same key, so a re-run is harmless
     log.info(json.dumps(item))
     return {"written": 1, "item": item}

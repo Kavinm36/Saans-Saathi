@@ -1,4 +1,5 @@
 import json
+import urllib.error
 import urllib.request
 from decimal import Decimal
 from unittest.mock import MagicMock
@@ -78,6 +79,35 @@ def test_failed_fetch_keeps_last_good_reading(store, monkeypatch):
     with pytest.raises(TimeoutError):
         ingest.lambda_handler({}, None)
     assert get_status()["aqi"] == before
+
+
+def test_feed_without_delhi_rows_is_a_soft_skip(store, monkeypatch, caplog):
+    monkeypatch.setattr(ingest, "fetch", lambda: GOOD)
+    ingest.lambda_handler({}, None)
+    before = get_status()["aqi"]
+
+    caplog.clear()
+    monkeypatch.setattr(ingest, "fetch", lambda: [])
+    assert ingest.lambda_handler({}, None) == {"written": 0, "records": 0}  # no raise, so Lambda does not retry
+    warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert len(warnings) == 1 and json.loads(warnings[0])["records"] == 0
+    assert get_status()["aqi"] == before
+
+
+@pytest.mark.parametrize("failure", [
+    {"side_effect": urllib.error.HTTPError("https://api.data.gov.in", 403, "Forbidden", {}, None)},
+    {"body": {"error": "Key not authorised"}},  # 200 without "records"
+])
+def test_real_failures_still_raise(store, monkeypatch, failure):
+    ssm = MagicMock()
+    ssm.get_parameter.return_value = {"Parameter": {"Value": "bad"}}
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: ssm)
+    opened = MagicMock(side_effect=failure.get("side_effect"))
+    opened.return_value.__enter__.return_value.read.return_value = json.dumps(failure.get("body"))
+    monkeypatch.setattr(urllib.request, "urlopen", opened)
+    with pytest.raises((urllib.error.HTTPError, KeyError)):
+        ingest.lambda_handler({}, None)
+    assert store == {}
 
 
 @pytest.mark.parametrize("values, expected", [([300, 305], "steady"), ([300, 340], "rising"),
