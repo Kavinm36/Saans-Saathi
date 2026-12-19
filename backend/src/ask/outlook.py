@@ -24,9 +24,9 @@ into is it its me my now of off on or our should still than that the their them 
 was we were what when where whether which who will with would you your
 today currently current presently right moment force effect effective active applicable imposed
 allow allowed allowing permitted permission permit banned ban prohibited restricted restriction restrictions
-mandatory compulsory required necessary open opened closed close closure closing shut shutdown holiday suspended stopped stop
+mandatory compulsory required necessary work works open opened closed close closure closing shut shutdown holiday suspended stopped stop
 online offline hybrid mode physical physically remote virtual running run operate operating operational function functioning
-working conduct conducted conducting held happening take taking place continue
+working carry carried out done start started resume resumed conduct conducted conducting held happening take taking place continue
 rule rules order orders action actions measure measures stage stages grap caqm
 primary private government govt all people
 delhi ncr gurugram gurgaon faridabad ghaziabad noida greater sonipat gautam budh buddha nagar area areas city region""".split())
@@ -105,6 +105,31 @@ def find(question_en: str, text: str, current: int) -> dict[int, list[str]]:
                 return {}
             found.setdefault(stage, []).extend(passages)
     return found
+
+
+# "Is construction allowed?": dust rules are in force from Stage I, the ban list comes with Stage III
+BUILD = re.compile(r"\b(construction|demolition|construct|demolish|build|c&d)\b", re.I)
+BUILD_WORDS = {stem(w) for w in """construction demolition construct demolish build building c d activity site project
+house home outdoor civil dust""".split()}
+
+
+def construction(question_en: str, text: str, current: int) -> dict[int, list[str]]:
+    """Stage I items 1-2 (in force) and Stage III item 1 with its exempted projects, word for word."""
+    if current >= 3 or not BUILD.search(question_en) or not {stem(w) for w in topic(question_en)} <= BUILD_WORDS:
+        return {}
+    by_stage = sections(text)
+    now, later = items(by_stage.get(1, ""))[:2], items(by_stage.get(3, ""))[:1]
+    if len(now) < 2 or not later or not all(re.search("C&D", item) for item in now + later):
+        return {}
+    return {1: [p for item in now for p in clause(item)], 3: clause(later[0])}
+
+
+def construction_intro(_question: str, current: int, lang: str) -> str:
+    if lang == "hi":
+        return (f"आज (चरण {ROMAN[current]}) निर्माण कार्य की अनुमति है, पर धूल रोकने के नियम मानने होंगे और 500 वर्ग मीटर या बड़े "
+                "प्लॉट का वेब पोर्टल पर पंजीकरण ज़रूरी है। यदि चरण III लागू होता है, तो यह बदल जाएगा।")
+    return (f"Construction is allowed today (Stage {ROMAN[current]}), subject to dust control rules; plots of 500 sqm or "
+            "more must be registered on the web portal. This changes if Stage III is invoked.")
 
 
 def intro(question_en: str, current: int, lang: str) -> str:

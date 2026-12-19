@@ -9,7 +9,7 @@ from typing import Any
 import boto3
 
 from ask import current as in_force
-from ask import outlook, postcheck
+from ask import outlook, postcheck, validity
 from ask.rules import asked_stage, route
 from common.bedrock import DETERMINISTIC, NOVA_FIELDS
 from common.ddb import table
@@ -132,9 +132,10 @@ def retrieve(query: str, count: int, source_file: str | None = None) -> list[dic
     config: dict[str, Any] = {"numberOfResults": count}
     if source_file:
         config["filter"] = {"equals": {"key": "source_file", "value": source_file}}
-    return boto3.client("bedrock-agent-runtime").retrieve(
+    found = boto3.client("bedrock-agent-runtime").retrieve(
         knowledgeBaseId=os.environ["KB_ID"], retrievalQuery={"text": query},
         retrievalConfiguration={"vectorSearchConfiguration": config})["retrievalResults"]
+    return [c for c in found if not expired(c)]  # every topic: a measure whose period has ended answers nothing
 
 
 def flat(text: str) -> str:
@@ -142,12 +143,13 @@ def flat(text: str) -> str:
 
 
 def clean_text(chunk: dict[str, Any]) -> str:
+    """The source's text without expired passages, so they can be neither shown to the model nor quoted."""
     name = chunk["metadata"]["source_file"]
     if name not in _texts:
         obj = boto3.client("s3").get_object(Bucket=os.environ["CORPUS_BUCKET"],
                                             Key=f"clean/{name.removesuffix('.pdf')}.txt")
         _texts[name] = flat(obj["Body"].read().decode("utf-8"))
-    return _texts[name]
+    return validity.live(_texts[name], str(chunk["metadata"].get("date", ""))[:4], today_ist())
 
 
 def section_of(chunk: dict[str, Any]) -> str | None:
@@ -187,28 +189,21 @@ RETRY = ("\n\nYour previous reply did not quote an excerpt word for word (or sho
          "Reply again: first the exact English clause in quotation marks, then the explanation.")
 
 
-MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
-                                      "september", "october", "november", "december"], 1)}
-PERIOD = re.compile(r"period from .{1,40}? to (\d{1,2})\s*(?:st|nd|rd|th)?\s+(" + "|".join(MONTHS) +
-                    r"),?\s+(\d{4})", re.I | re.S)
+def today_ist() -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 19800))
 
 
-def expired(chunk: dict[str, Any], today: str) -> bool:
-    """A time-bound measure ("during the period from 05 to 20 November, 2026") whose end date has passed."""
-    part = flat(chunk["content"]["text"])
-    try:  # the dated sentence usually sits just above the list of measures the chunk holds
-        text = clean_text(chunk)
-        at = text.find(part[:80])
-        context = text[max(0, at - 2500):at + len(part)] if at >= 0 else part
-    except Exception:  # no source text (tests, S3 error): judge the chunk alone
-        context = part
-    m = None
-    for m in PERIOD.finditer(context):
-        pass  # the last dated period above the chunk is the one it belongs to
-    if not m:
+def expired(chunk: dict[str, Any]) -> bool:
+    """The order's validity has ended, or the chunk starts inside a passage whose period has."""
+    meta, part, today = chunk["metadata"], flat(chunk["content"]["text"]), today_ist()
+    if validity.order_expired(meta, today):
+        return True
+    if len(validity.live(part, str(meta.get("date", ""))[:4], today)) < 20:
+        return True
+    try:
+        return part[:80] not in clean_text(chunk) and part[:80] in _texts[meta["source_file"]]
+    except Exception:  # no source text (tests, S3 error): the chunk alone was judged above
         return False
-    end = f"{int(m.group(3)):04d}-{MONTHS[m.group(2).lower()]:02d}-{int(m.group(1)):02d}"
-    return end < today
 
 
 CHARTER_START = re.compile(r"CITIZEN\s+CHARTER")
@@ -237,7 +232,7 @@ def in_force_order(chunk: dict[str, Any], current: dict[str, Any]) -> bool:
     orders invoking a stage above the one in force (revoked). Schedules, revocations and the invocation
     orders of stages still in force stay."""
     meta = chunk["metadata"]
-    if meta.get("effect") == "precaution" or expired(chunk, time.strftime("%Y-%m-%d")):
+    if expired(chunk):
         return False
     return not (meta.get("effect") == "invoke" and str(meta.get("stage", "")).isdigit()
                 and int(meta["stage"]) > current["stage"])
@@ -248,9 +243,10 @@ def topic_outlook(question_en: str, lang: str, current: dict[str, Any]) -> dict[
     if asked_stage(question_en) or not (TODAY.search(question_en) or outlook.YES_NO.search(question_en)):
         return None
     order = DATA["order"]
-    schedule = {"metadata": {"source_file": order["file"]}}
+    schedule = {"metadata": {"source_file": order["file"], "date": order["date"]}}
     try:
-        found = outlook.find(question_en, clean_text(schedule), current["stage"])
+        building = outlook.construction(question_en, clean_text(schedule), current["stage"])
+        found = building or outlook.find(question_en, clean_text(schedule), current["stage"])
     except Exception as error:  # S3 unavailable: the normal path decides
         log.warning("outlook unavailable: %r", error)
         return None
@@ -259,7 +255,7 @@ def topic_outlook(question_en: str, lang: str, current: dict[str, Any]) -> dict[
     # retrieval over all stages must agree that a higher-stage passage is about the question
     floor = float(os.environ.get("MIN_SCORE", "0.4"))
     subject = {outlook.stem(w) for w in outlook.topic(question_en)}
-    if not any(c.get("score", 1) >= floor and ROMAN.get(section_of(c) or "", 0) > current["stage"]
+    if not building and not any(c.get("score", 1) >= floor and ROMAN.get(section_of(c) or "", 0) > current["stage"]
                and subject & outlook.stems(c["content"]["text"]) for c in retrieve(question_en, 50)):
         return None
     quotes = " ".join(f'"{q}"' for stage in sorted(found) for q in found[stage])
@@ -267,7 +263,8 @@ def topic_outlook(question_en: str, lang: str, current: dict[str, Any]) -> dict[
     checked = postcheck.check(quotes, {order["file"]: source(schedule)}, current["stage"], None, lang)
     if not checked:
         return None
-    parts = [outlook.intro(question_en, current["stage"], lang), checked["answer"], outlook.note(question_en, lang)]
+    intro = (outlook.construction_intro if building else outlook.intro)(question_en, current["stage"], lang)
+    parts = [intro, checked["answer"], outlook.note(question_en, lang)]
     return {"mode": "rag", "answer": "\n\n".join(p for p in parts if p),
             "citations": [{"order_no": order["order_no"], "date": order["date"], "title": order["title"],
                            "page": page, "url": pdf_url(file)} for file, page in checked["cites"]]}

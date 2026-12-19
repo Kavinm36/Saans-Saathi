@@ -5,6 +5,7 @@
     "date": "2026-10-30",
     "subject": "Time-bound precautionary measures 5-20 Nov 2026 (expired; not a stage order)",
     "stage": "none",
-    "effect": "precaution"
+    "effect": "precaution",
+    "valid_to": "2026-11-20"
   }
 }
