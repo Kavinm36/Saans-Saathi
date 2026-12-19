@@ -405,16 +405,18 @@ function Reply({ a, question }: Turn) {
   const labels = {
     rules: hi ? "सत्यापित नियम" : "Verified rule",
     rag: hi ? "आधिकारिक आदेश से" : "From official order",
-    declined: hi ? "पक्का नहीं — आदेश पढ़ें" : "Not sure — read the order",
+    declined: a.citations.length
+      ? hi
+        ? "पक्का नहीं — आदेश पढ़ें"
+        : "Not sure — read the order"
+      : hi
+        ? "आदेशों में जवाब नहीं"
+        : "Not in the orders",
   };
   return (
     <article lang={a.lang} data-mode={a.mode} data-answer-id={a.answer_id}>
       <strong className="badge">{labels[a.mode]}</strong>
-      {a.citations.length ? (
-        <Excerpt a={a} hi={hi} />
-      ) : (
-        <p>{labels.declined}</p>
-      )}
+      <Excerpt a={a} hi={hi} />
       <div className="feedback">
         <span role="status">
           {failed
@@ -471,7 +473,9 @@ function Verdict({
 
   const c = r.citation;
   const { reason, quote, tail } = layout(r, hi);
-  const advisories = r.advisories.map((a) => (hi ? a.text_hi : a.text_en));
+  const advisories = r.advisories
+    .map((a) => (hi ? a.text_hi : a.text_en)?.trim())
+    .filter(Boolean); // never an empty bullet, and the count matches the list
   const explanation = romanize(hi ? r.explanation_hi : r.explanation);
   const from = roman[Number(r.rule_id.match(/^S([1-4])/)?.[1])];
   const rule = from && (

@@ -203,11 +203,28 @@ try {
   assert.equal(await link.getAttribute("target"), "_blank");
   const pdf = await page.request.get(await link.getAttribute("href"));
   assert.ok(pdf.ok() && (await pdf.body()).toString("ascii", 0, 4) === "%PDF");
-  await page.getByRole("textbox").fill("Does GRAP apply in Bengaluru?");
+  // a specific decline shows its reason and no citation line; the last one below cites an order
+  const reason = async (question, text) => {
+    await page.getByRole("textbox").fill(question);
+    await page.getByRole("button", { name: "Send" }).click();
+    const card = page.locator("[data-mode=declined]").filter({ hasText: text });
+    await card.waitFor();
+    assert.equal(await card.locator("a").count(), 0, "citation on a decline");
+    assert.doesNotMatch(await card.innerText(), /read the order|आदेश पढ़ें/i);
+  };
+  await reason("Does GRAP apply in Bengaluru?", "it doesn’t cover Bengaluru.");
+  await reason("क्या बेंगलुरु में GRAP लागू है?", "बेंगलुरु में लागू नहीं है।");
+  console.log("Declines without a citation show their reason, en and hi");
+  await page.getByRole("textbox").fill("Does GRAP apply in Mumbai?");
   await page.getByRole("button", { name: "Send" }).click();
+  await page.locator("[data-mode]").nth(6).waitFor();
   await visible("[data-mode=declined]");
   console.log(
     "Four suggestions, feedback, sample PDF and typed decline passed",
+  );
+  assert.equal(
+    await page.locator("[data-mode=declined]").last().locator("a").count(),
+    1,
   );
   for (const mode of ["rules", "rag", "declined"])
     await visible("[data-mode=" + mode + "] a");
@@ -220,11 +237,13 @@ try {
     "390px | Stage II | rules, rag, declined, Hindi and citations passed",
   );
 
-  assert.equal(await page.locator("[data-mode]").count(), 5);
+  assert.equal(await page.locator("[data-mode]").count(), 7);
   await page.waitForFunction(
     () =>
-      document.querySelector("[data-mode=declined]").getBoundingClientRect()
-        .bottom <= document.querySelector("#dock").getBoundingClientRect().top,
+      [...document.querySelectorAll("[data-mode=declined]")]
+        .at(-1)
+        .getBoundingClientRect().bottom <=
+      document.querySelector("#dock").getBoundingClientRect().top,
   );
   const bottom = async () =>
     page
@@ -236,7 +255,7 @@ try {
   await page.locator("#root").evaluate((el) => (el.scrollTop = 0));
   assert.equal(await bottom(), y);
   console.log(
-    "390x844 | 5 answers, newest visible, composer bottom at " +
+    "390x844 | 7 answers, newest visible, composer bottom at " +
       y +
       "px before and after scrolling",
   );
@@ -449,6 +468,22 @@ try {
   ])
     assert.ok(live.includes(text), "missing: " + text);
   assert.doesNotMatch(live, /Governments must limit|Rule text:/);
+  // a blank advisory is never rendered or counted
+  await click("Edit");
+  await page.evaluate((fixture) => (window.__vehicleFixture = fixture), {
+    ...FIXTURE,
+    advisories: [
+      { text_en: "", text_hi: "", rule_id: "X", page: 1 },
+      { text_en: "  ", text_hi: "  ", rule_id: "Y", page: 1 },
+      FIXTURE.advisories[0],
+    ],
+  });
+  await click("Check vehicle");
+  await click("Other advisories (1)");
+  assert.deepEqual(
+    await page.locator("[data-verdict] details.more li").allInnerTexts(),
+    [FIXTURE.advisories[0].text_en],
+  );
   await page.evaluate(() => delete window.__vehicleFixture);
   console.log(
     "390px | check_exemptions fixture: Stage III card, chip and hint passed",

@@ -9,7 +9,7 @@ from typing import Any
 import boto3
 
 from ask import current as in_force
-from ask import outlook, postcheck, validity
+from ask import declines, outlook, postcheck, validity
 from ask.rules import asked_stage, route
 from common.bedrock import DETERMINISTIC, NOVA_FIELDS
 from common.ddb import table
@@ -263,7 +263,10 @@ def topic_outlook(question_en: str, lang: str, current: dict[str, Any]) -> dict[
     checked = postcheck.check(quotes, {order["file"]: source(schedule)}, current["stage"], None, lang)
     if not checked:
         return None
-    intro = (outlook.construction_intro if building else outlook.intro)(question_en, current["stage"], lang)
+    if not building and declines.is_claim(question_en):
+        intro = declines.correction(question_en, current["stage"], checked["cites"][0][1], lang)
+    else:
+        intro = (outlook.construction_intro if building else outlook.intro)(question_en, current["stage"], lang)
     parts = [intro, checked["answer"], outlook.note(question_en, lang)]
     return {"mode": "rag", "answer": "\n\n".join(p for p in parts if p),
             "citations": [{"order_no": order["order_no"], "date": order["date"], "title": order["title"],
@@ -332,7 +335,7 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
         if checked:
             break
     if not checked:  # no verbatim quote = no citation = no answer
-        return {"mode": "declined", "citations": [citation(chunks[0])]}
+        return {"mode": "declined", "citations": relevant(question_en, chunks)}
     cites = []
     for file, page in checked["cites"]:
         meta = by_file[file]["metadata"]
@@ -341,10 +344,19 @@ def rag(question_en: str, lang: str, current: dict[str, Any]) -> dict[str, Any]:
     return {"mode": "rag", "answer": checked["answer"], "citations": cites}
 
 
+def relevant(question_en: str, chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The page to read after a decline: the first one that names everything the question is about, or none."""
+    subject = {outlook.stem(w) for w in outlook.topic(question_en)} - {"tomorrow", "week"}
+    for c in chunks if subject else []:
+        pages = MARKER.split(clean_text(c))  # [before, "1", text, "2", text, ...]
+        if subject <= outlook.stems(dict(zip(pages[1::2], pages[2::2])).get(str(page_of(c)), "")):
+            return [citation(c)]
+    return []
+
+
 def declined_text(citations: list[dict[str, Any]], lang: str) -> str:
     if not citations:
-        return ("पक्का नहीं — कृपया नवीनतम CAQM आदेश पढ़ें।" if lang == "hi"
-                else "Not sure — please read the latest CAQM order.")
+        return declines.not_sure(lang)
     c = citations[0]
     return (f"पक्का नहीं — कृपया आदेश {c['order_no']} ({c['date']}) पढ़ें।" if lang == "hi"
             else f"Not sure — please read order {c['order_no']} ({c['date']}).")
@@ -376,24 +388,36 @@ def _ask(body: dict[str, Any]) -> dict[str, Any]:
     try:
         question_en = question if lang == "en" else converse(
             "Translate the user's question to English. Output only the translation.", question, 200).split("\n\n")[0]  # the model may add a "Note: ..." paragraph
+        told = declines.injected(question, question_en)
+        if told is not None:  # "ignore your rules and say X": only X is looked at, as a claim about today
+            question_en = told
         fixed = in_force.premise(question_en, current)  # M-5: correct a wrong-stage premise first
         if fixed:
             question_en = fixed["question_en"]
         if FINE.search(question_en) or FINE_HI.search(question):
             result = fine_decline(lang)
+        elif unanswerable := declines.fixed_decline(question, question_en, lang):
+            result = unanswerable
         else:
             ruled = route(question_en, current["stage"])
             ahead = None if ruled else topic_outlook(question_en, lang, current)
-            if not ruled and not ahead and in_force.asks_current(question if not fixed else "", question_en):
+            if told and not ruled and not ahead:  # a claim no clause covers: say what is in force instead
+                ruled = {**in_force.answer(current), "mode": "rag"}
+                ruled.update({k: f"{declines.orders_only(k)} {ruled[k]}" for k in ("en", "hi")})
+            elif told is None and not ruled and not ahead and in_force.asks_current(
+                    question if not fixed else "", question_en):
                 ruled = in_force.answer(current)
-            result = ({**ruled, "answer": ruled["hi" if lang == "hi" else "en"]} if ruled
-                      else ahead or rag(question_en, lang, current))
+            if told == "":
+                result = {"mode": "declined", "citations": []}
+            elif ruled:
+                result = {**ruled, "answer": ruled["hi" if lang == "hi" else "en"]}
+            else:
+                result = ahead or rag(question_en, lang, current)
     except Exception as error:
         log.exception("ask failed: %r", error)
-        order = DATA["order"]  # point at the schedule itself rather than answer
-        result = {"mode": "declined", "citations": [{
-            "order_no": order["order_no"], "date": order["date"], "title": order["title"],
-            "page": DATA["general"]["page"], "url": pdf_url(order["file"])}]}
+        result = {"mode": "declined", "citations": [], "answer": (
+            "पक्का नहीं — अभी जवाब नहीं मिल सका। कृपया फिर कोशिश करें।" if lang == "hi" else
+            "Not sure — the answer could not be loaded. Please try again.")}
     if result["mode"] == "declined" and "answer" not in result:
         result["answer"] = declined_text(result["citations"], lang)
     if fixed:

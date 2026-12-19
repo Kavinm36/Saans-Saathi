@@ -155,6 +155,30 @@ try {
     console.log(
       `${width}x844 | POST /vehicle-check 200 | allowed, ${result.outlook.length} outlook rows`,
     );
+    // every advisory bullet has text, in both languages
+    await page.getByRole("button", { name: "Edit" }).click();
+    for (const [name, value] of Object.entries({
+      vehicle_type: "bus",
+      fuel: "diesel",
+      bs_norm: "BS-IV",
+      district: "Delhi",
+    }))
+      await page.locator("select[name=" + name + "]").selectOption(value);
+    await page
+      .getByRole("button", { name: "Check vehicle", exact: true })
+      .click();
+    const fold = page.locator("[data-verdict] details.more").last();
+    await fold.locator("summary").click();
+    for (const lang of ["EN", "हिं"]) {
+      await page.getByRole("button", { name: lang, exact: true }).click();
+      const bullets = await fold.locator("li").allInnerTexts();
+      const count = (await fold.locator("summary").innerText()).match(/\d+/)[0];
+      assert.ok(bullets.length && bullets.every((text) => text.trim()));
+      assert.equal(bullets.length, Number(count));
+      console.log(
+        `${width}x844 | bus advisories ${lang}: ${bullets.join(" | ")}`,
+      );
+    }
     assert.deepEqual(errors, []);
     console.log(`${width}x844 | 0 console or page errors`);
     await page.close();

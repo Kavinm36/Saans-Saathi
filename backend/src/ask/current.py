@@ -70,7 +70,7 @@ def premise(question_en: str, current: dict[str, Any]) -> dict[str, str] | None:
     m = PREMISE.search(question_en)
     if not m:
         return None
-    token = m.group(1).lower()
+    token = (m.group(1) or m.group(2)).lower()  # with a lead-in ("now that"), or with "today"
     assumed = NUM.get(token) or int(token)
     if assumed == current["stage"]:
         return None

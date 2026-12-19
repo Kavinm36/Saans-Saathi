@@ -155,7 +155,16 @@ export async function ask(question: string): Promise<Answer> {
     disclaimer,
   });
   if (fixture) return reply("rag", fixture, fixture);
-  if (!/bengaluru|mumbai|बेंगलुरु/i.test(question)) {
+  if (/bengaluru|बेंगलुरु/i.test(question))
+    return {
+      ...reply(
+        "declined",
+        "GRAP applies only to Delhi-NCR, so it doesn’t cover Bengaluru.",
+        "GRAP केवल दिल्ली-एनसीआर में लागू होता है, इसलिए यह बेंगलुरु में लागू नहीं है।",
+      ),
+      citations: [],
+    };
+  if (!/mumbai/i.test(question)) {
     if (/construction|निर्माण/i.test(question))
       return reply(
         "rag",

@@ -156,7 +156,7 @@ def advisories(vehicle: dict[str, Any], stage: int) -> list[dict[str, Any]]:
     return [{"text_en": r["condition_en"], "text_hi": r["condition_hi"], "rule_id": r["rule_id"],
              "page": r["source"]["page"]}
             for r in sorted(matching(vehicle, stage), key=lambda r: r["rule_id"])
-            if r["effect"] == "advisory" and r["condition_en"]]
+            if r["effect"] == "advisory" and r["condition_en"].strip() and r["condition_hi"].strip()]
 
 
 def cite(rules: list[dict[str, Any]], url: str, page: int | None = None) -> dict[str, Any]:

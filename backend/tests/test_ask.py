@@ -51,9 +51,11 @@ def test_rag_answer_cites_page_from_clean_text(fake):
 def test_model_decline_or_missing_sources_declines(fake):
     for text in ("DECLINE", "Some answer without sources"):
         reply(fake, text)
-        data = ask("Does GRAP apply in Bengaluru?")
+        data = ask("Which stone crushers operate?")  # the cited page names the subject
         assert data["mode"] == "declined" and data["answer"].startswith("Not sure")
-        assert data["citations"][0]["order_no"] == "Direction No. 104"
+        assert [(c["order_no"], c["page"]) for c in data["citations"]] == [("Direction No. 104", 2)]
+        data = ask("Which mask brand should I buy?")  # no page does: nothing to cite
+        assert data["mode"] == "declined" and data["answer"].startswith("Not sure") and data["citations"] == []
 
 
 def test_low_score_chunks_decline_without_calling_model(fake):

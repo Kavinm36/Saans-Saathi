@@ -19,7 +19,7 @@ NOT_HERE = re.compile(r"\bplying of\b|Goods\s+Vehicles|C&D|construction", re.I)
 YES_NO = re.compile(r"^\W*(is|are|am|do|does|can|may|should|has|have)\b(?!.*\bgrap\b)", re.I)
 
 # what a status question says about its topic, plus places the schedule covers: none of it names the topic
-STATUS = set("""a an and any are am as at be been being by can could do does doing for from going has have how i if in
+STATUS = set("""a an and any are am as at because since so why right be been being by can could do does doing for from going has have how i if in
 into is it its me my now of off on or our should still than that the their them there these they this to under until us
 was we were what when where whether which who will with would you your
 today currently current presently right moment force effect effective active applicable imposed
