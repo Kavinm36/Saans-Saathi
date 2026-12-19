@@ -11,6 +11,9 @@ eval 17/40.
 - [x] G2 /ask deployed, scripts/g2_accept.py 5/5, p95 2.8 s
 
 ### Open
+- [ ] AQI stale since 2026-12-19 02:00 IST: upstream, not our ingest. data.gov.in answers 200 but has 0 Delhi rows
+      (only Andhra Pradesh, about 60 rows). The hourly schedule recovers by itself when the rows return; the UI shows
+      "Data from CPCB as of <time>". Check: invoke AqiIngest, then GET /status.
 - [ ] Retrieval test 4/5 (q25 misses the revocation order in raw top 3; /ask adds an in-force-order search)
 - [ ] G4 AQI: code + tests done, key valid (data.gov.in stalls urllib's default User-Agent). Not deployed yet.
       WAQI fallback not built: /saans/waqi_token is rejected as "Invalid key".
