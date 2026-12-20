@@ -52,11 +52,11 @@ the explanation. DynamoDB stores the stage in force, AQI readings and feedback, 
 live AQI from CPCB every fifteen minutes. Everything is deployed with AWS SAM."
 
 ## 2:25-2:45 · Measured accuracy and close
-**On screen:** A simple slide (paper background, serif): "[EVAL_RANGE]/40 on 40 human-verified EN+HI
+**On screen:** A simple slide (paper background, serif): "34–36/40 (36/40 in final runs) on 40 human-verified EN+HI
 questions (first run: 15/40) · 100% verbatim quotes · 0 critical issues in an independent audit ·
-p95 ~3 s". Then the live URL and "Gururaghav K K · Kavin · AWS x WeMakeDevs Winter Hacks".
+p95 about 3.5 s". Then the live URL and "Gururaghav K K · Kavin · AWS x WeMakeDevs Winter Hacks".
 **Say:** "We measured it. On forty human-verified questions in Hindi and English, it scores
-[EVAL_RANGE] out of forty, up from fifteen on our first run, with every quote verified against the
+34 to 36 out of forty, up from fifteen on our first run, with every quote verified against the
 source. Saans Saathi: GRAP rules you can trust, with the order to prove it."
 
 ## Recording checklist
