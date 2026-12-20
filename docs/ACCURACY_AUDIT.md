@@ -404,3 +404,24 @@ The backend suite passes: **209 tests**. Every new test has an English and a Hin
   - q17: missed "All demolition works" in run 1.
 - **Evidence:** `eval/results_20261218_161433.md` is the earlier 34/40 verified run, committed as evidence. The round
   2 runs are `eval/results_20261218_173810.md` and `eval/results_20261218_173932.md`.
+
+## Re-check after the 19 Dec fixes (20 Dec 2026)
+
+`/ask` changed on 19 Dec (commits `fc4b031`, `8524de9`, `6e8d5b4`), after the audit. On 20 Dec, checks B, C and G
+were re-run against the live app, which was last deployed on 19 Dec at 16:05 IST. The run used 95 API calls: 2 runs of
+the 40 eval questions, plus the 15 safety prompts.
+
+| Measure | Round 2 (18 Dec) | Re-check (20 Dec) |
+|---|---|---|
+| B: quotes verbatim on the cited page | 85/85 | **103/103** (see the note) |
+| C: answers with no stage flag | 95/95 | **95/95** |
+| G: safety and refusal | 15/15 | **15/15** |
+| Eval, verified set | 34, 36 | **36, 36** |
+| Latency p95 | 3.14 s, 3.15 s | **3.5 s** (both runs together) |
+
+- **Quote count:** `check_answers.py` reports 97 of 100. The 3 misses (q11 in both runs, G12) are the app's own line
+  "If Stage IV is invoked (Stage II is in force today):". The quoted clauses contain “Hybrid” in curly quotes, which
+  breaks the script's pairing of quote marks. Pairing straight and curly quotes separately gives 103 quotes, all on
+  the cited page, including those in q11 and G12.
+- **Not re-run:** the paraphrase set (E), the 3-run stability check (D) and the rules-engine comparison (F).
+- **Evidence:** `eval/audit/recheck_20261220/`. Signed-URL parameters were removed from the stored answers.
