@@ -94,7 +94,7 @@ The script builds and uploads `frontend/dist` to Amplify's `main` branch, waits 
 
 ## How we built it
 
-We designed the architecture, the stage-from-orders logic and the rules engine, hand-verified every vehicle rule against the CAQM schedule, and human-verified all 40 evaluation questions. We used AI coding assistants (Claude Code and OpenAI Codex) for implementation, built with an automated test suite (300+ backend tests and frontend browser tests) run before every deploy, plus an independent accuracy audit on 18 Dec whose key checks (verbatim quotes, no higher-stage rule shown as current, safety/refusal) were re-run after the 19 Dec fixes.
+We designed the architecture, the stage-from-orders logic and the rules engine, hand-verified every vehicle rule against the CAQM schedule, and human-verified all 40 evaluation questions. We used AI coding assistants (Claude Code and OpenAI Codex) for implementation, built with an automated test suite (300+ backend tests and frontend browser tests) run throughout development, plus an independent accuracy audit on 18 Dec whose key checks (verbatim quotes, no higher-stage rule shown as current, safety/refusal) were re-run after the 19 Dec fixes.
 
 AI tools used: ChatGPT Plus (Codex), Claude Pro (Claude Code)
 
