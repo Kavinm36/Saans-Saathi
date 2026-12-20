@@ -66,7 +66,7 @@ Out of scope: WhatsApp, logins, auto-scraping new orders (admin adds them — ho
 ## Two-PC split (same Claude account on both → shared usage limits)
 | | PC1 — Kavin | PC2 — Guru |
 |---|---|---|
-| Owns folders | frontend/, docs/ (sources), README.md, eval answers | backend/, scripts/, data/, eval/ code, CLAUDE.md |
+| Owns folders | frontend/, docs/ (sources), README.md, eval answers | backend/, scripts/, data/, eval/ code, docs/dev-notes/ENGINEERING_GUIDE.md |
 | Main AI | Codex (ChatGPT Plus) — saves the shared Claude limit | Claude in VS Code (Claude Code) |
 | Claude use | light: reviews, unslop polish (K5) | heavy: G0–G6 |
 | planning-with-files | PLAN_ID=frontend | PLAN_ID=backend |

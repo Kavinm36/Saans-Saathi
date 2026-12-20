@@ -1,7 +1,7 @@
 # Saans Saathi — project context for AI coding agents
 
 Read this file fully before writing any code. It is the single source of truth.
-(AGENTS.md is an identical copy for ChatGPT/Codex.)
+(Formerly CLAUDE.md, with a copy for Codex in AGENTS.md.)
 
 ## What we are building
 Saans Saathi is a bilingual (Hindi + English) assistant that tells people in Delhi-NCR
@@ -63,7 +63,7 @@ scripts/
   run_eval.py              # runs eval/questions.jsonl against /ask, prints score
 eval/questions.jsonl
 frontend/                  # React + Vite + Tailwind
-docs/                      # PLAN.md, SOURCES.md, PROMPTS.md, EVAL_QUESTIONS.md, VIDEO.md
+docs/                      # PLAN.md, SOURCES.md, EVAL_QUESTIONS.md, VIDEO.md; working notes in dev-notes/
 ```
 
 ## API contract (frontend and backend must both follow this exactly)
@@ -179,8 +179,8 @@ Response: `{ "verdict": "allowed|not_allowed|check_exemptions", "stage": 3, "rul
 - mock mode renders all three states (rules / rag / declined) and the vehicle card's three verdicts
 - with VITE_API_URL set: real /status and /ask calls succeed in the browser (no CORS errors in console)
 
-## Project skills (.claude/skills, mirrored in .agents/skills for Codex)
-- planning-with-files: use for multi-step tasks (G1–G6, K0–K5). Keep its task_plan.md / progress.md
+## Project skills (third-party tooling in .claude/skills and .agents/skills, local only, not in the repo)
+- planning-with-files: use for multi-step tasks (G1–G6, K0–K5). Keep its docs/dev-notes/task_plan.md / progress.md
   in sync with docs/PLAN.md; docs/PLAN.md stays the team-level source of truth.
 - unslop: use for frontend polish (K5) — keep the stage colours and the vehicle verdict card as the "one bright element".
 - prompt-master: only when we ask for a prompt for another AI tool (e.g. video voiceover, image for the hero).

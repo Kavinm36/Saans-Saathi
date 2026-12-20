@@ -92,11 +92,15 @@ The script builds and uploads `frontend/dist` to Amplify's `main` branch, waits 
 - **How it works** — Vehicle verdicts and the stage in force come from deterministic rules. The LLM only explains. Quotes are checked against the source at runtime.
 - **Known limitations** — Bedrock answers vary slightly between runs, and some rows flip. Four questions still miss expected wording (q16, q18, q20, q34). The app declines some reworded questions. The corpus covers CAQM orders through 17 Nov 2026 and is updated by hand.
 
+## How we built it
+
+We designed the architecture, the stage-from-orders logic and the rules engine, hand-verified every vehicle rule against the CAQM schedule, and human-verified all 40 evaluation questions. We used AI coding assistants (Claude Code and OpenAI Codex) for implementation, with every change gated by automated tests and an independent accuracy audit.
+
+AI tools used: ChatGPT Plus (Codex), Claude Pro (Claude Code)
+
 ## Team and license
 
 Gururaghav K K — backend and AI · Kavin — frontend, deployment and demo
-
-AI tools used: ChatGPT Plus (Codex), Claude Pro (Claude Code)
 
 MIT License · AWS × WeMakeDevs Winter Hacks 2026
 

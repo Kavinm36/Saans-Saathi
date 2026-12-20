@@ -43,15 +43,15 @@
 | 39 | OK | — | Routine check |
 | 40 | OK | — | Routine check |
 
-The table records issues in the incoming draft. All five accepted changes are applied. Every row awaits human review in [the question table](EVAL_QUESTIONS.md).
+The table records issues in the incoming draft. All five accepted changes are applied. Every row awaits human review in [the question table](../EVAL_QUESTIONS.md).
 
 ## Evidence and scope
 
-Checked all seven supplied PDFs with `pdftotext -layout`. Page numbers count from the first PDF page. Matching collapses whitespace. Scanned text can contain OCR errors. The order numbers follow [the source register](../data/sources.csv).
+Checked all seven supplied PDFs with `pdftotext -layout`. Page numbers count from the first PDF page. Matching collapses whitespace. Scanned text can contain OCR errors. The order numbers follow [the source register](../../data/sources.csv).
 
 “Today” uses the latest order in this corpus. Recheck for superseding orders before scoring. Stage II was invoked on 2 November and continued when Stage III was revoked on 17 November. For Q1, Q10, Q11 and Q25 read both orders.
 
-[2026-11-02_stage-2-invoked.pdf p. 1](../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
+[2026-11-02_stage-2-invoked.pdf p. 1](../../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
 
 For Hindi, compare meaning with the English question even when the required source terms are English. Review Q10 against Q1, Q22 against Q17 and Q33 against Q27. Q14 has related English questions only.
 
@@ -63,8 +63,8 @@ At the supplied Stage II snapshot, the Stage III car restriction is inactive. Co
 
 - Expected mode: **rules**
 - must_include: BS IV diesel, Delhi, strict restrictions
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
-- Stage evidence: [2026-11-02_stage-2-invoked.pdf p. 1](../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Stage evidence: [2026-11-02_stage-2-invoked.pdf p. 1](../../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -78,7 +78,7 @@ Stage III item 4 covers BS-III petrol four-wheelers in Gurugram. Check the adapt
 
 - Expected mode: **rules**
 - must_include: strict restrictions, BS III petrol, Gurugram
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -92,7 +92,7 @@ Logic check passed. Item 4 covers BS-IV diesel or lower. BS-VI diesel cars fall 
 
 - Expected mode: **rules**
 - must_include: No GRAP restriction, any stage
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
 - Fixed app sentence checked by vehicle scope. Neither BS-VI diesel nor electric cars appear in item 4.
 - verified_by_human: no
 
@@ -119,7 +119,7 @@ Logic check passed. Item 4 names petrol and diesel four-wheelers. Electric cars 
 
 - Expected mode: **rules**
 - must_include: No GRAP restriction, any stage
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
 - Fixed app sentence checked by vehicle scope. Neither BS-VI diesel nor electric cars appear in item 4.
 - verified_by_human: no
 
@@ -133,7 +133,7 @@ Items 5–6 cover MGVs. Check p. 25 item 7 for outside-registered LGVs. Ask for 
 
 - Expected mode: **rules**
 - must_include: Medium Goods, outside Delhi, enter Delhi
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -147,7 +147,7 @@ Item 1 restricts HGV entry, with an exception for BS-VI diesel trucks. The quest
 
 - Expected mode: **rules**
 - must_include: Stop entry of trucks, BS-VI diesel trucks, permitted to enter Delhi
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 27](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=27)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 27](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=27)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -161,7 +161,7 @@ Stage I item 19 covers inter-city or inter-state buses from the listed places. C
 
 - Expected mode: **rules**
 - must_include: inter-city/ inter-state buses, EV / CNG / BS-VI Diesel
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 17](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=17)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 17](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=17)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -175,7 +175,7 @@ Stage III item 4 lists Sonipat. Apply the same disability exception as Q2.
 
 - Expected mode: **rules**
 - must_include: strict restrictions, BS IV diesel, Sonipat
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -191,8 +191,8 @@ Q1 and Q10 share the Stage II outcome. Both Delhi and Ghaziabad appear in item 4
 
 - Expected mode: **rules**
 - must_include: BS IV diesel, Ghaziabad
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
-- Stage evidence: [2026-11-02_stage-2-invoked.pdf p. 1](../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Stage evidence: [2026-11-02_stage-2-invoked.pdf p. 1](../../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -219,7 +219,7 @@ Stage III item 8 covers children through class V in the named areas. Online atte
 
 - Expected mode: **rag**
 - must_include: up to class V, Hybrid, wherever online mode is
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 25](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=25)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 25](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=25)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -246,7 +246,7 @@ No exact English twin. Compare Q12, Q15 and Q16. चरण IV में कक�
 
 - Expected mode: **rag**
 - must_include: class VI to IX and XI, Hybrid, wherever online mode is feasible
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 27](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=27)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 27](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=27)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -260,7 +260,7 @@ Item 5 allows states to consider closures. It does not establish whether an indi
 
 - Expected mode: **rag**
 - must_include: State Governments may consider, closure of colleges
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 28](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=28)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 28](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=28)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -274,7 +274,7 @@ Item 5 assigns emergency closure discretion to state governments. Keep both term
 
 - Expected mode: **rag**
 - must_include: State Governments may consider, educational institutions
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 28](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=28)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 28](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=28)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -288,7 +288,7 @@ Item 1(i) restricts listed dust-generating work across NCR. Read p. 23 for condi
 
 - Expected mode: **rag**
 - must_include: strict restrictions, dust generating, All demolition works
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 22](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=22)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 22](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=22)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -302,7 +302,7 @@ Painting and varnishing are listed. The narrow minor indoor repair exceptions ap
 
 - Expected mode: **rag**
 - must_include: minor indoor repairs / maintenance, Painting, polishing and varnishing
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 22](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=22)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 22](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=22)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -316,7 +316,7 @@ Item 1(iii) lists qualifying projects subject to controls. Stage IV item 3 on p.
 
 - Expected mode: **rag**
 - must_include: Railway services, Metro Rail Services, Hospitals/ health care facilities
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 23](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=23)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 23](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=23)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -330,7 +330,7 @@ Items 17–18 prohibit regular use and regulate other operation. Pages 16–17 s
 
 - Expected mode: **rag**
 - must_include: diesel generator sets, regular source of power supply, regulated operations
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 15](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=15)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 15](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=15)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -344,7 +344,7 @@ Stage III item 2 orders stone crushers to close across NCR.
 
 - Expected mode: **rag**
 - must_include: Close down operations, stone crushers, entire NCR
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -358,7 +358,7 @@ Matches Q17. चरण III में सूचीबद्ध धूल पै�
 
 - Expected mode: **rag**
 - must_include: Construction & Demolition, strict restrictions, dust generating
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 22](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=22)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 22](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=22)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -372,7 +372,7 @@ Stage I item 13 requires emission compliance and approved fuels. It gives no bla
 
 - Expected mode: **rag**
 - must_include: brick kilns, approved fuels only
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 15](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=15)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 15](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=15)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -386,7 +386,7 @@ Stage III item 3 closes mining and associated activities across NCR.
 
 - Expected mode: **rag**
 - must_include: Close down all mining, entire NCR
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 24](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=24)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -402,8 +402,8 @@ Paragraph 2 dates Stage II to 2 November. Paragraphs 4 and 7 revoke Stage III an
 
 - Expected mode: **rules**
 - must_include: Stage-I & II, 02.11.2026, remain invoked
-- No.120017/27/GRAP/2021/CAQM-1690DT · [2026-11-17_stage-3-revoked.pdf p. 1](../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
-- Stage evidence: [2026-11-02_stage-2-invoked.pdf p. 1](../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
+- No.120017/27/GRAP/2021/CAQM-1690DT · [2026-11-17_stage-3-revoked.pdf p. 1](../../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
+- Stage evidence: [2026-11-02_stage-2-invoked.pdf p. 1](../../data/raw/2026-11-02_stage-2-invoked.pdf#page=1) · [2026-11-17_stage-3-revoked.pdf p. 1](../../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -417,7 +417,7 @@ The range describes Stage II in the schedule. A current stage requires an order.
 
 - Expected mode: **rag**
 - must_include: Very Poor, 301-400
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 12](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=12)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 12](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=12)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -431,7 +431,7 @@ The Stage II charter covers public transport, less personal vehicle use and regu
 
 - Expected mode: **rag**
 - must_include: public transport, minimize use of personal vehicles, air filters
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 21](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=21)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 21](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=21)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -447,7 +447,7 @@ Use the order date and immediate-effect decision in paragraph 4. The earlier 6 N
 
 - Expected mode: **rules**
 - must_include: Revocation of actions, Stage III, 17.11.2026
-- No.120017/27/GRAP/2021/CAQM-1690DT · [2026-11-17_stage-3-revoked.pdf p. 1](../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
+- No.120017/27/GRAP/2021/CAQM-1690DT · [2026-11-17_stage-3-revoked.pdf p. 1](../../data/raw/2026-11-17_stage-3-revoked.pdf#page=1)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -461,7 +461,7 @@ Paragraph 4 explicitly carries Stage I and II restrictions into Stage III.
 
 - Expected mode: **rag**
 - must_include: shall be continued, in addition to, Stage I and II
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 12](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=12)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 12](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=12)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -490,7 +490,7 @@ Page 12 paragraph 4 carries the earlier actions forward. Page 25 items 9–10 ca
 
 - Expected mode: **rag**
 - must_include: a decision on allowing, 50%, work from home
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 25](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=25)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 25](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=25)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -506,7 +506,7 @@ Item 6 prohibits open burning of biomass and municipal solid waste. Limit any bo
 
 - Expected mode: **rag**
 - must_include: open burning
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 14](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=14)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 14](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=14)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -520,7 +520,7 @@ Matches Q27. सार्वजनिक परिवहन अपनाएँ, 
 
 - Expected mode: **rag**
 - must_include: public transport, air filters, open burning of solid waste
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 21](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=21)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 21](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=21)
 - All required terms found on the cited page.
 - verified_by_human: no
 
@@ -534,7 +534,7 @@ Paragraph 5 identifies the Commission’s GRAP Sub-Committee as the issuing body
 
 - Expected mode: **rag**
 - must_include: Sub-Committee on GRAP, issue necessary orders
-- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 12](../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=12)
+- Direction No. 104 (F. No. A-110018/01/2021-CAQM) · [2026-09-29_direction-104_revised-grap-schedule.pdf p. 12](../../data/raw/2026-09-29_direction-104_revised-grap-schedule.pdf#page=12)
 - All required terms found on the cited page.
 - verified_by_human: no
 

@@ -12,3 +12,5 @@ venv/
 samconfig.toml
 .tmp_review/
 site.zip
+.claude/
+.agents/

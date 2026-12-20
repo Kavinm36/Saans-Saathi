@@ -1,5 +1,7 @@
 # Copy-paste prompts
 
+Note: CLAUDE.md is now [ENGINEERING_GUIDE.md](ENGINEERING_GUIDE.md). AGENTS.md was a copy of it for Codex. The prompts below are kept as used.
+
 How to use:
 - **Gururaghav → Claude Code** (Claude Desktop → "Code" tab, open folder `D:\Saans Saathi`). Backend + AI.
 - **Kavin → ChatGPT (Codex or chat)**. Frontend + deploy + docs.

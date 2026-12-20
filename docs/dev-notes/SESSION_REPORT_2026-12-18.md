@@ -1,6 +1,6 @@
 # Session report: 18 Dec 2026, ~02:30 IST
 
-Start the next session by reading this file, CLAUDE.md and task_plan.md.
+Start the next session by reading this file, ENGINEERING_GUIDE.md and task_plan.md.
 
 ## Where things stand
 
@@ -65,7 +65,7 @@ Stack: `saans-saathi`. Bucket: `saans-saathi-corpusbucket-c06frwemvrit`.
    - "today / in force" questions should be answered from grap_state, deterministically (N1, q25, q28).
    - wrong-mode cases: q4 (CNG auto) and q32 (open burning) answer when they should decline; q10 should decline but
      goes to the rules engine; q15, q18, q30 and q31 decline when they should answer.
-   - Never edit `eval/questions.jsonl`. Put suspect rows in docs/EVAL_PROPOSED_FIXES.md.
+   - Never edit `eval/questions.jsonl`. Put suspect rows in docs/dev-notes/EVAL_PROPOSED_FIXES.md.
 4. `/feedback` storage (N5), then Guardrails (N6), then frontend live + Amplify (N8, N9), then README (N10).
 
 Feature freeze was 18 Dec, 12:00 IST. Submit by 20 Dec, 20:00 IST.
