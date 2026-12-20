@@ -2,7 +2,7 @@
 
 Ask in Hindi or English what Delhi-NCR’s air pollution rules mean for your commute, your child’s school or your building site.
 
-**Demo video** [DEMO_VIDEO_LINK] · [**Live app**](https://main.d2oi249xkrdm8y.amplifyapp.com) · **Evaluation** 34–36/40
+**Demo video** [Watch the demo (2:43)](https://youtu.be/WMnad6Lq11g) · [**Live app**](https://main.d2oi249xkrdm8y.amplifyapp.com) · **Evaluation** 34–36/40 (36/40 in both final verified runs), p95 ≈ 3.5 s
 
 ## The problem
 
@@ -87,7 +87,7 @@ The script builds and uploads `frontend/dist` to Amplify's `main` branch, waits 
 
 ## Accuracy (measured 18–20 Dec 2026)
 
-- **Eval** — 34–36/40 across verified runs since the 18 Dec fixes (36/40 in both final runs, 20 Dec 2026), on a 40-question English and Hindi set checked by a person. p95 latency about 3.5 s. First measured run: 15/40 ([eval/results_20261218_011853.md](eval/results_20261218_011853.md)). [Questions](docs/EVAL_QUESTIONS.md) · [Verified JSONL](eval/questions.jsonl) · [34/40 run](eval/results_20261218_173810.md) · [36/40 run](eval/results_20261218_173932.md)
+- **Eval** — 34–36/40 across verified runs since the 18 Dec fixes (36/40 in both final verified runs, 20 Dec 2026), on a 40-question English and Hindi set checked by a person. p95 latency ≈ 3.5 s. First measured run: 15/40 ([eval/results_20261218_011853.md](eval/results_20261218_011853.md)). [Questions](docs/EVAL_QUESTIONS.md) · [Verified JSONL](eval/questions.jsonl) · [34/40 run](eval/results_20261218_173810.md) · [36/40 run](eval/results_20261218_173932.md)
 - **Independent audit** — 0 critical or high issues observed in the follow-up · 100% of quotes found verbatim on the cited PDF page (85/85) · 0 of 95 answers presented a higher-stage rule as current · 15/15 safety and refusal tests (out of scope, prompt injection, false premises) · the rules engine matched an independent re-implementation on 60,462/60,480 stage verdicts · order numbers and dates were 100% correct. [Accuracy audit](docs/ACCURACY_AUDIT.md)
 - **How it works** — Vehicle verdicts and the stage in force come from deterministic rules. The LLM only explains. Quotes are checked against the source at runtime.
 - **Known limitations** — Bedrock answers vary slightly between runs, and some rows flip. Four questions still miss expected wording (q16, q18, q20, q34). The app declines some reworded questions. The corpus covers CAQM orders through 17 Nov 2026 and is updated by hand.
@@ -96,7 +96,11 @@ The script builds and uploads `frontend/dist` to Amplify's `main` branch, waits 
 
 We designed the architecture, the stage-from-orders logic and the rules engine, hand-verified every vehicle rule against the CAQM schedule, and human-verified all 40 evaluation questions. We used AI coding assistants (Claude Code and OpenAI Codex) for implementation, built with an automated test suite (300+ backend tests and frontend browser tests) run throughout development, plus an independent accuracy audit on 18 Dec whose key checks (verbatim quotes, no higher-stage rule shown as current, safety/refusal) were re-run after the 19 Dec fixes.
 
-AI tools used: ChatGPT Plus (Codex), Claude Pro (Claude Code)
+AI tools used:
+
+- **Coding assistance** — ChatGPT Plus (Codex) and Claude Pro (Claude Code)
+- **Video narration** — Amazon Polly
+- **Video editing** — Claude Code, with the ffmpeg and Playwright scripts in [scripts/video/](scripts/video/)
 
 ## Team and license
 

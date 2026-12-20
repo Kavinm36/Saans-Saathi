@@ -67,4 +67,5 @@ source. Saans Saathi: GRAP rules you can trust, with the order to prove it."
 - [ ] Record narration separately if easier (phone voice memo in a quiet room), then sync.
 - [ ] Crop out signed PDF URL parameters, account IDs and email addresses.
 - [ ] Export 1080p, under 3:00. Upload to YouTube as Unlisted. Test the link signed out.
-- [ ] Put the link in README ([DEMO_VIDEO_LINK]) and the submission form.
+- [x] Put the link in README (https://youtu.be/WMnad6Lq11g).
+- [ ] Put the link in the submission form.
