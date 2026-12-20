@@ -14,3 +14,4 @@ samconfig.toml
 site.zip
 .claude/
 .agents/
+/video/

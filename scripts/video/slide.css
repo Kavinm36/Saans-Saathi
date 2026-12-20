@@ -1,0 +1,8 @@
+@import "../../frontend/node_modules/@fontsource/tiro-devanagari-hindi/400.css";
+@import "../../frontend/node_modules/@fontsource/mukta/400.css";
+@import "../../frontend/node_modules/@fontsource/mukta/600.css";
+:root { --paper: #f6f3ec; --ink: #1b1a17; --rule: #d9d3c5; --muted: #6b665c; --signal: #e8832a; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink); font: 400 24px/1.4 Mukta, sans-serif; }
+h1, .serif { font-family: "Tiro Devanagari Hindi", serif; font-weight: 400; }
+.double { border-bottom: 7px double var(--ink); }
